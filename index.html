@@ -180,8 +180,20 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v20 · 12/12/2026 13:10';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v21 · 12/12/2026 14:00';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+/* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
+const KD='mp_dev_v1',KAC='mp_acessos_v1';
+function modelo(){const m=UA.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);return PLAT==='ios'?(/iPad/.test(UA)?'iPad':'iPhone')+' iOS '+((UA.match(/OS (\d+)_(\d+)/)||[]).slice(1).join('.')||'?'):PLAT==='android'?('Android '+((UA.match(/Android ([\d.]+)/)||[])[1]||'')+(m?' · '+m[1]:'')):(/Mac/.test(UA)?'Mac':/Windows/.test(UA)?'Windows':'Computador')+' · '+((UA.match(/(Chrome|Firefox|Safari|Edg)\/[\d]+/)||[''])[0])}
+let DEV=ls.get(KD,null);if(!DEV||!DEV.id){DEV={id:'AP-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+Date.now().toString(36).slice(-4).toUpperCase(),criado:new Date().toISOString(),email:''};ls.set(KD,DEV)}
+DEV.plat=PLAT;DEV.modelo=modelo();DEV.instalado=STANDALONE;ls.set(KD,DEV);
+function pegaLocal(ms=12000){return new Promise(res=>{if(!navigator.geolocation)return res(null);try{navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(6),lon:+p.coords.longitude.toFixed(6),prec:Math.round(p.coords.accuracy),t:new Date().toISOString()}),()=>res(null),{enableHighAccuracy:true,timeout:ms,maximumAge:300000})}catch(e){res(null)}})}
+async function registraAcesso(){const ac=ls.get(KAC,[]);const a={t:new Date().toISOString(),dev:DEV.id,email:DEV.email||'',modelo:DEV.modelo,plat:PLAT,instalado:STANDALONE,online:navigator.onLine};ac.unshift(a);if(ac.length>500)ac.length=500;ls.set(KAC,ac);
+ const loc=await pegaLocal();if(loc){a.local=loc;ls.set(KAC,ac)}}
+async function marcaLocalPov(motivo){const loc=await pegaLocal();if(!loc){toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);S.devs=S.devs||[];salvarJa();if(tab==='chegada'||tab==='resumo')upd();toast('Local registrado ('+loc.prec+' m)')}
+const travado=()=>S&&S.status!=='rascunho';
+const MUT=new Set(['seg','st','agora','addTf','addAm','del','togViv','addOutro','aplDens','lancar','restItem','regLocal','togFz','marcarEnvX']);
+const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const VIV0=[]; /* app público: sem dados de nenhuma fazenda — cada usuário cadastra ou importa do Meu Pescado */
 let cfg=Object.assign({agua:10,bonif:20,o2min:5,tmin:24,tmax:32,dsal:5,dens:'',tol:2,viv:VIV0,vivUpd:'',mp:{},forn:[]},ls.get(KC,{}));
@@ -202,7 +214,7 @@ let S=null;const UI={plan:null};
 function carregar(id){UI.plan=null;S=lista.find(p=>p.id===id&&!p.excluido)||lista.find(p=>!p.excluido)||null;if(!S){S=novo();lista.unshift(S)}ls.set(KA,S.id)}
 carregar(ls.get(KA,''));
 let tS=null;const salvar=()=>{clearTimeout(tS);tS=setTimeout(salvarJa,200)};
-function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
+function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();S.devs=S.devs||[];if(typeof DEV!=='undefined'&&!S.devs.some(d=>d.id===DEV.id))S.devs.push({id:DEV.id,email:DEV.email||'',modelo:DEV.modelo,desde:S.alt});if(typeof DEV!=='undefined'&&!S.criadoPor)S.criadoPor=DEV.id;const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
  const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));cab()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarJa()});
 addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
@@ -304,6 +316,7 @@ chegada:()=>`<div class="card"><h2>Viagem</h2><p class="mut">Tempo: <b data-o="v
  ${IN('saida','Saída do laboratório',{t:'datetime-local'})}
  <label>Chegada na fazenda<input data-k="chegada" type="datetime-local" value="${esc(S.chegada)}"></label><button class="btn lt w" data-a="agora">Chegou agora</button>
  ${IN('viagemH','Ou tempo de viagem (h)')}</div></div>
+<div class="card"><h2>Local do povoamento</h2><p class="mut" data-o="locTxt"></p><button class="btn lt w" data-a="regLocal">Registrar localização agora</button></div>
 <div class="card"><h2>Status de chegada</h2><p class="mut">Comportamento das PL nos transfish</p><div class="ch">${ST_CH.map((s,i)=>`<button class="chip c${i+1} ${S.stCheg==i+1?'on':''}" data-a="st" data-f="stCheg" data-v="${i+1}"><b>${s.t}</b><span>${s.d}</span></button>`).join('')}</div></div>
 <div class="card"><h2>Status de alimentação</h2><p class="mut">Trato digestivo na lupa</p><div class="ch">${ST_AL.map((s,i)=>`<button class="chip c${i+1} ${S.stAlim==i+1?'on':''}" data-a="st" data-f="stAlim" data-v="${i+1}"><b>${s.t}</b><span>${s.d}</span></button>`).join('')}</div></div>
 <div class="card"><h2>Transfish</h2><p class="mut">Recebidos <b data-o="tfRec"></b> de <b data-o="tfPrev"></b> previstos</p>
@@ -371,6 +384,11 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();
   <div class="g3"><label>Temp. mín<input data-c="tmin" inputmode="decimal" value="${esc(cfg.tmin)}"></label><label>Temp. máx<input data-c="tmax" inputmode="decimal" value="${esc(cfg.tmax)}"></label><label>Δ sal (‰)<input data-c="dsal" inputmode="decimal" value="${esc(cfg.dsal)}"></label></div>
   <label>Fazendas (uma por linha)<textarea data-c="fazTxt">${esc(fzList().join('\n'))}</textarea></label>
   <label>Fornecedores (um por linha)<textarea data-c="fornTxt">${esc(cfg.forn.join('\n'))}</textarea></label></div></div>
+ <div class="card"><h2>Este aparelho</h2><p class="mut">ID <b>${esc(DEV.id)}</b> · ${esc(DEV.modelo)} · ${STANDALONE?'instalado':'navegador'}</p>
+ <label>Quem usa este aparelho (e-mail)<input id="devEmail" type="email" autocapitalize="off" value="${esc(DEV.email||'')}" placeholder="seu@email.com"></label><button class="btn w" style="margin-top:8px" data-a="salvaEmail">Salvar identificação</button>
+ <details style="margin-top:10px"><summary class="sum" style="font-size:16px">Últimos acessos neste aparelho <span class="mut" style="margin-left:auto;margin-right:8px">${ls.get(KAC,[]).length}</span></summary>
+ ${ls.get(KAC,[]).slice(0,30).map(a=>`<div style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px"><b>${esc(new Date(a.t).toLocaleString('pt-BR'))}</b> · ${esc(a.email||'sem e-mail')}<br><span class="mut">${esc(a.modelo)} · ${a.online?'online':'offline'} · ${a.local?esc(fmtLoc(a.local)):'sem localização'}</span></div>`).join('')}</details>
+ <p class="mut" style="margin-top:8px">O app registra o ID do aparelho, a data e a localização de cada acesso e de cada povoamento. Fica guardado neste aparelho e vai junto no backup e no pacote .json.</p></div>
  <div class="card"><h2>Versão do app</h2><p class="mut">${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><button class="btn lt w" data-a="forcar">Forçar atualização</button><p class="mut" style="margin-top:8px">Precisa de internet. Não apaga seus povoamentos.</p></div>
  <div class="card"><h2>Backup</h2><p class="mut">Enquanto não há banco na nuvem, guarde um backup de tudo de vez em quando (inclui os excluídos).</p><button class="btn nv w" data-a="backupTudo" style="margin-bottom:10px">Backup de todos os povoamentos</button><p class="mut">Importe um pacote .json salvo antes</p><label class="btn lt w" style="display:grid;place-items:center;color:var(--navy);font-size:16px">Importar .json<input type="file" accept=".json,application/json" id="fImp" hidden></label></div>`}
 };
@@ -386,6 +404,7 @@ function upd(){const r=C(),o={},H={};
  o.feitoTot=f(r.feitoTot)+' PL · '+f(r.gFeitoTot)+' g';o.faltaLbl=r.pend.length?`Falta (${r.pend.length} viveiro${r.pend.length>1?'s':''})`:'Falta';o.faltaTot=r.pend.length?f(r.faltaTot)+' PL · '+(ok(r.plg)?f(r.gFaltaTot)+' g':'—'):(r.plano.length&&r.feitoTot>0?'todos concluídos ✓':'—');
  o.saldoTot=r.metaTot>0?(r.feitoTot-r.metaTot>=0?'+':'−')+f(Math.abs(r.feitoTot-r.metaTot))+' PL ('+f(r.feitoTot/r.metaTot*100,1)+'%)':'—';o.areaTot=f(r.areaPl,2)+' ha';
  o.metaTot=f(r.metaTot);o.espP=f(r.esp);o.saldo=ok(r.esp)&&r.metaTot>0?(r.esp>=r.metaTot?'+':'')+f(r.esp-r.metaTot):'—';o.dPos=f(r.dPos,1);o.nPes=S.pes.length;
+ o.locTxt=S.local?`${fmtLoc(S.local)} · ${new Date(S.local.t).toLocaleString('pt-BR')} · ${S.local.motivo||''}`:'Ainda não registrado — é gravado sozinho na chegada, na 1ª pesagem ou ao finalizar.';
  o.stTxt=S.status==='rascunho'?'Rascunho — ainda em edição.':S.status==='finalizado'?'Finalizado — pronto para lançar no Meu Pescado.':'Lançado no Meu Pescado.';
  const alH=l=>l.map(a=>`<div class="al ${a[0]}">${esc(a[1])}</div>`).join('');
  ['tf','am','es','pv'].forEach(k=>H['al_'+k]=alH(r.al.filter(a=>a[2]===k)));
@@ -413,7 +432,7 @@ function todasH(r){if(!r.pes.length)return'<p class="mut">Nenhuma pesagem ainda.
 function concH(r){const L=[['NF',S.nf.num||'—'],['Fornecedor',S.forn||'—'],['Qtd na NF',f(r.nfQ)],['Bonificação',pct(r.bo,0)],['Esperado',f(r.esp)],['Recebido (contado)',f(r.tot)],
  ['Dif. vs esperado',ok(r.difEspP)?`${f(r.difEsp)} (${r.difEspP>0?'+':''}${pct(r.difEspP)})`:'—'],['Recebido vs NF',ok(r.difNfP)?(r.difNfP>0?'+':'')+pct(r.difNfP):'—'],['Valor da NF',brl(r.nfV)],
  ['R$/milheiro NF',brl(r.milNf)],['R$/milheiro esperado',brl(r.milEsp)],['R$/milheiro real',brl(r.milRec)],['PL/g lab × medido',`${f(r.plgLab,1)} × ${f(r.plg,1)}`],
- ['Estresse',pct(r.surv)],['Chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Transfish',`${r.tfRec} / ${ok(r.tfPrev)?r.tfPrev:'—'}`],['Peso bruto total',f(r.totG)+' g']];
+ ['Estresse',pct(r.surv)],['Chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Local',S.local?fmtLoc(S.local):'—'],['Viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Transfish',`${r.tfRec} / ${ok(r.tfPrev)?r.tfPrev:'—'}`],['Peso bruto total',f(r.totG)+' g']];
  return L.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}
 const nomeLote=n=>[(S.prefixo||'').trim(),n.trim(),dBR(S.data)].filter(Boolean).join(' ');
 function mpH(r){if(!r.viv.length)return'<p class="mut">Lance as pesagens para gerar os lotes.</p>';
@@ -425,22 +444,24 @@ function textoResumo(){const r=C();let t=`*Povoamento ${dBR(S.data)} ${S.hora||'
  t+=S.tf.map(x=>`${x.id}: O₂ ${x.o2||'—'} · ${x.t||'—'} °C · ${x.sal||'—'} ‰`).join('\n')+'\n\n';
  r.viv.forEach(v=>{const p=r.plano.find(x=>x.viv===v.n);t+=`*${v.n.trim()}*: ${f(v.pls)} PL${p&&ok(p.meta)?` (meta ${f(p.meta)} · ${pct(p.pct)})`:''} — ${v.partes.map(x=>f(x.g)+' g '+x.tf).join(' + ')} = ${f(v.g)} g\n`});
  t+=`\nRecebido ${f(r.tot)} · Esperado ${f(r.esp)} · Dif. ${pct(r.difEspP)}\nR$/milheiro real ${brl(r.milRec)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
-function pacote(){const r=C();return{app:'povoamento-offline',versao:3,exportado:new Date().toISOString(),povoamento:S,
+function pacote(){const r=C();return{app:'povoamento-offline',versao:4,exportado:new Date().toISOString(),aparelho:DEV,povoamento:S,
  lotes:r.viv.map(v=>({tanque:v.n,nomeLote:nomeLote(v.n),data:S.data,plg:+(v.pls/v.liq).toFixed(2),populacao:Math.round(v.pls),pesoG:+(v.pls/(v.pls/v.liq)).toFixed(1),fase:'PL',idade:S.idade,testeEstresse:ok(r.surv)?+r.surv.toFixed(1):null,custo:ok(r.nfV)&&r.tot?+(r.nfV*v.pls/r.tot).toFixed(2):null,fornecedor:S.forn,observacoes:obsLote(v,r)})),
  conciliacao:{nf:S.nf.num,qtdNF:r.nfQ,esperado:r.esp,recebido:Math.round(r.tot),milheiroReal:r.milRec}}}
 
 /* ============ render/eventos ============ */
 function cab(){$('#ttl').innerHTML=esc('Povoamento '+dBR(S.data))+`<span class="pill ${S.status==='finalizado'?'fin':S.status==='enviado'?'env':''}">${S.status==='rascunho'?'rascunho':S.status==='finalizado'?'finalizado':'lançado'}</span>`;
  $('#sub').textContent=[S.fazenda,S.forn,S.nf.num?'NF '+S.nf.num:''].filter(Boolean).join(' · ')||'salva no aparelho';$('#net').className=navigator.onLine?'':'off'}
+function aplicaTrava(){if(!travado())return;document.querySelectorAll('#app [data-k],#app [data-tfid],#app #gIn,#app [data-c="dens"]').forEach(e=>{e.disabled=true});document.querySelectorAll('#app [data-a]').forEach(b=>{if(MUT.has(b.dataset.a))b.disabled=true})}
+const travaH=()=>travado()?`<div class="card" style="border:2px solid var(--or);background:var(--orl)"><h2>${S.status==='enviado'?'Lançado no Meu Pescado':'Povoamento finalizado'} — somente leitura</h2><p class="mut" style="margin:4px 0 10px">Para alterar qualquer dado, reabra para edição.</p><button class="btn or w" data-a="reabrir">Reabrir para edição</button></div>`:'';
 function render(){$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}"><i hidden></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>${t[1]}</button>`).join('');
- $('#app').innerHTML=V[tab]();upd();cab();const v=document.querySelector('.vc.on');if(v)v.scrollIntoView({inline:'center',block:'nearest'})}
+ $('#app').innerHTML=(tab!=='ajustes'?travaH():'')+V[tab]();upd();cab();aplicaTrava();const v=document.querySelector('.vc.on');if(v)v.scrollIntoView({inline:'center',block:'nearest'})}
 function ir(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
 addEventListener('online',cab);addEventListener('offline',cab);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)});
 $('#bCfg').onclick=()=>ir(tab==='ajustes'?'compra':'ajustes');
 const A=$('#app');
 A.addEventListener('toggle',e=>{if(e.target.id==='dPlano')UI.plan=e.target.open},true);
-A.addEventListener('input',e=>{const el=e.target;
+A.addEventListener('input',e=>{const el=e.target;if(travado()&&(el.dataset.k||el.dataset.tfid!=null))return;
  if(el.dataset.k){setp(el.dataset.k,el.value);salvar();upd()}
  else if(el.dataset.c){if(el.dataset.c==='fazTxt')cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(el.dataset.c==='fornTxt')cfg.forn=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else{const n=num(el.value);if(ok(n))cfg[el.dataset.c]=n;else if(el.dataset.c==='dens')cfg.dens=''}salvar();upd()}
  else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;salvar()}}});
@@ -454,17 +475,21 @@ A.addEventListener('change',e=>{const el=e.target;
  if(el.id==='fImp'&&el.files[0]){const rd=new FileReader();rd.onload=()=>{let arr;try{let d=JSON.parse(rd.result);if(d&&d.povoamento)d=d.povoamento;else if(d&&Array.isArray(d.povoamentos))d=d.povoamentos;arr=(Array.isArray(d)?d:[d]).filter(p=>p&&typeof p==='object'&&p.id&&p.nf).map(p=>norm(JSON.parse(JSON.stringify(p))));const t0=S;try{arr.forEach(p=>{S=p;C()})}finally{S=t0}if(!arr.length)throw 0}catch(err){el.value='';return toast('Arquivo inválido — nada foi importado')}
   arr.forEach(p=>{const i=lista.findIndex(x=>x.id===p.id);if(i<0)lista.unshift(p);else if((lista[i].alt||'')>(p.alt||'')){p.id='p'+Date.now()+Math.floor(Math.random()*1e4);lista.unshift(p);toast('Já havia versão mais nova — importado como cópia',4000)}else lista[i]=p});carregar(arr[0].id);salvarJa();el.value='';ir('resumo');toast('Importado: '+arr.length)};rd.readAsText(el.files[0])}});
 A.addEventListener('keydown',e=>{if(e.target.id==='gIn'&&e.key==='Enter'){e.preventDefault();lancar()}});
-let tL=0;function lancar(){const gi=$('#gIn');const g=num(gi.value);if(!(g>0))return toast('Digite o peso bruto em gramas');if(!S.ui.viv)return toast('Escolha o viveiro');
- S.pes.push({tf:S.ui.tf||S.tf[0].id,viv:S.ui.viv,g:String(gi.value).trim()});gi.value='';salvarJa();const r=upd();const p=r.plano.find(x=>x.viv===S.ui.viv);
+let tL=0;function lancar(){if(travado())return toast('Povoamento fechado — reabra para editar');const gi=$('#gIn');const g=num(gi.value);if(!(g>0))return toast('Digite o peso bruto em gramas');if(!S.ui.viv)return toast('Escolha o viveiro');
+ S.pes.push({tf:S.ui.tf||S.tf[0].id,viv:S.ui.viv,g:String(gi.value).trim(),t:new Date().toISOString(),dev:DEV.id});if(!S.local)marcaLocalPov('primeira pesagem');gi.value='';salvarJa();const r=upd();const p=r.plano.find(x=>x.viv===S.ui.viv);
  const ul=r.pes[r.pes.length-1];if(!ok(ul.pls))return toast('Peso salvo, mas SEM PL/g — preencha as Amostras',4000);
  toast(`+${f(ul.pls)} PL no ${S.ui.viv.trim()}`+(p&&p.est==='ok'?' — meta atingida ✓':p&&p.est==='over'?` — concluído ✓ (+${f(-p.falta)} PL acima)`:''));gi.focus()}
 A.addEventListener('pointerdown',e=>{if(e.target.closest('#bLanc,.tfc button'))e.preventDefault()});
 A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(travado()&&MUT.has(a))return toast('Povoamento fechado — reabra para editar');
+ if(a==='reabrir'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque de novo para reabrir';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Reabrir para edição'}},4000);return}S.status='rascunho';S.reaberto=(S.reaberto||[]).concat({t:new Date().toISOString(),dev:DEV.id});salvarJa();toast('Reaberto para edição');return render()}
  const re=()=>{salvar();render()};
  if(a==='togFz'){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ');return re()}
  if(a==='seg'){setp(b.dataset.p,get(b.dataset.p)===v?'':v);return re()}
  if(a==='st'){S[b.dataset.f]=S[b.dataset.f]===v?'':v;return re()}
- if(a==='agora'){S.chegada=agoraDT();return re()}
+ if(a==='agora'){S.chegada=agoraDT();re();if(!S.local)marcaLocalPov('chegada');return}
+ if(a==='regLocal'){marcaLocalPov('manual');return}
+ if(a==='salvaEmail'){const v=($('#devEmail').value||'').trim().toLowerCase();if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('E-mail inválido');DEV.email=v;ls.set(KD,DEV);lista.forEach(q=>(q.devs||[]).forEach(d=>{if(d.id===DEV.id)d.email=v}));salvarJa();toast('Identificação salva');return re()}
  if(a==='addTf'){let n=S.tf.length+1;while(S.tf.some(t=>t.id==='T'+n))n++;S.tf.push({id:'T'+n,o2:'',t:'',sal:'',obs:''});return re()}
  if(a==='addAm'){S.am.push({tf:'',n:'',g:''});return re()}
  if(a==='del'){const l=b.dataset.l,i=+b.dataset.i;if(l==='tf'){if(S.tf.length===1)return toast('Precisa de ao menos um transfish');const id=S.tf[i].id;if(S.pes.some(p=>p.tf===id))return toast(`${id} tem pesagens — apague-as antes`)}
@@ -481,10 +506,10 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='goAm')return ir('amostras');
  if(a==='goCfg')return ir('ajustes');
  if(a==='restItem'){const x=S.lixo.splice(+b.dataset.i,1)[0];if(x){if(x.tipo==='tf'&&S.tf.some(t=>t.id===x.item.id))x.item.id=x.item.id+'b';S[x.tipo].push(x.item);toast('Restaurado')}return re()}
- if(a==='backupTudo'){salvarJa();const txt=JSON.stringify({app:'povoamento-offline',tipo:'backup-completo',exportado:new Date().toISOString(),povoamentos:lista},null,1);const nome=`backup_povoamentos_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
+ if(a==='backupTudo'){salvarJa();const txt=JSON.stringify({app:'povoamento-offline',tipo:'backup-completo',exportado:new Date().toISOString(),aparelho:DEV,acessos:ls.get(KAC,[]),povoamentos:lista},null,1);const nome=`backup_povoamentos_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
  if(a==='instOk'){ls.set('mp_inst_ok',1);return render()}
  if(a==='instalar'){if(instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;render()})}return}
- if(a==='finalizar'){S.status=S.status==='rascunho'?'finalizado':'rascunho';salvarJa();if(S.status==='finalizado')toast('Finalizado. Envie o pacote quando tiver internet.');return render()}
+ if(a==='finalizar'){if(travado()){b.dataset.a='reabrir';return b.click()}S.status='finalizado';salvarJa();if(S.status==='finalizado'&&!S.local)marcaLocalPov('finalizado');if(S.status==='finalizado')toast('Finalizado. Envie o pacote quando tiver internet.');return render()}
  if(a==='marcarEnv'){S.status=S.status==='enviado'?'finalizado':'enviado';return re()}
  if(a==='copiar'){const t=textoResumo();try{await navigator.clipboard.writeText(t);toast('Resumo copiado')}catch(err){mostra('<pre>'+esc(t)+'</pre>')}return}
  if(a==='share'){const t=textoResumo();if(navigator.share){try{await navigator.share({title:'Povoamento '+dBR(S.data),text:t})}catch(err){}}else mostra('<pre>'+esc(t)+'</pre>');return}
@@ -511,7 +536,7 @@ function relatorioH(){const r=C(),e=esc,dt=x=>x?new Date(x).toLocaleString('pt-B
  <section><div class="kpis"><div><b>${f(r.tot)}</b><span>PL povoadas (contadas)</span></div><div><b>${f(r.viv.length)}</b><span>viveiros · ${f(T.a,2)} ha</span></div><div><b>${f(r.plg,1)}</b><span>PL/g médio (${r.nAm} amostras)</span></div><div><b>${pct(r.surv)}</b><span>teste de estresse</span></div>
  <div><b>${f(r.esp)}</b><span>esperado (NF + ${f(r.bo,0)}%)</span></div><div><b>${ok(r.difEspP)?(r.difEspP>0?'+':'')+pct(r.difEspP):'—'}</b><span>recebido vs esperado</span></div><div><b>${f(r.totG)} g</b><span>peso bruto distribuído</span></div><div><b>${brl(r.milRec)}</b><span>R$/milheiro real</span></div></div></section>
  <section><h2>Compra e nota fiscal</h2>${kv([['NF',S.nf.num||'—'],['Valor da NF',brl(r.nfV)],['Qtd na NF',f(r.nfQ)+' PL'],['Bonificação',pct(r.bo,0)],['Esperado',f(r.esp)+' PL'],['Recebido',f(r.tot)+' PL'],['Dif. vs esperado',ok(r.difEsp)?f(r.difEsp)+' PL':'—'],['Recebido vs NF',ok(r.difNfP)?(r.difNfP>0?'+':'')+pct(r.difNfP):'—'],['R$/milheiro NF',brl(r.milNf)],['R$/milheiro esperado',brl(r.milEsp)],['R$/milheiro real',brl(r.milRec)],['Fornecedor',S.forn||'—'],['Lote/tanque do lab',S.lab||'—'],['PL/g do laboratório',ok(r.plgLab)&&r.plgLab>0?f(r.plgLab,1):'—'],['Idade',S.idade?'PL '+S.idade:'—']])}</section>
- <section><h2>Chegada e transporte</h2>${kv([['Saída do lab',dt(S.saida)],['Chegada',dt(S.chegada)],['Tempo de viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Status de chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Sal. viveiro destino',S.salViv?S.salViv+' ‰':'—']])}
+ <section><h2>Chegada e transporte</h2>${kv([['Saída do lab',dt(S.saida)],['Chegada',dt(S.chegada)],['Tempo de viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Status de chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Sal. viveiro destino',S.salViv?S.salViv+' ‰':'—'],['Local (GPS)',S.local?fmtLoc(S.local):'—'],['Aparelhos',(S.devs||[]).map(d=>d.id+(d.email?' '+d.email:'')).join(', ')||'—']])}
  <table style="margin-top:5px"><thead><tr><th>Transfish</th><th class="n">O₂ (mg/L)</th><th class="n">Temp (°C)</th><th class="n">Sal (‰)</th><th class="n">Peso bruto (g)</th><th class="n">PL estimadas</th><th>Obs.</th></tr></thead><tbody>
  ${S.tf.map(t=>{const x=r.tfPes[t.id]||{g:0,pls:0};return`<tr><td><b>${e(t.id)}</b></td><td class="n">${e(t.o2||'—')}</td><td class="n">${e(t.t||'—')}</td><td class="n">${e(t.sal||'—')}</td><td class="n">${f(x.g)}</td><td class="n">${f(x.pls)}</td><td>${e(t.obs||'')}</td></tr>`}).join('')}
  <tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${f(r.totG)}</td><td class="n">${f(r.tot)}</td><td></td></tr></tbody></table></section>
@@ -570,15 +595,16 @@ async function atualizarViv(b){if(!navigator.onLine)return toast('Sem internet �
 function abrirLista(){salvarJa();const ativos=lista.filter(p=>!p.excluido),exc=lista.filter(p=>p.excluido);
  const item=p=>`<button class="chip ${p.id===S.id?'on':''}" data-open="${esc(p.id)}" style="flex:1"><b>${esc(dBR(p.data))} ${esc(p.fazenda||'')} <span class="mut">${esc(p.status||'')}</span></b><span>${esc(p.forn||'—')}${p.nf&&p.nf.num?' · NF '+esc(p.nf.num):''} · ${(p.pes||[]).length} pesagens</span></button>`;
  $('#dlgB').innerHTML=`<h2 style="margin:0 0 12px;color:var(--navy);font-family:Archivo,sans-serif">Povoamentos</h2><button class="btn or w" id="dNovo">+ Novo povoamento</button><div style="margin-top:12px">
- ${ativos.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0">${item(p)}<button class="x" data-rm="${esc(p.id)}" style="flex:none">Excluir</button></div>`).join('')||'<p class="mut">Nenhum povoamento ativo.</p>'}</div>
+ ${ativos.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0">${item(p)}${(p.status||'rascunho')==='rascunho'?`<button class="x" data-rm="${esc(p.id)}" style="flex:none">Excluir</button>`:`<button class="x" data-lock="1" style="flex:none;opacity:.6">Fechado</button>`}</div>`).join('')||'<p class="mut">Nenhum povoamento ativo.</p>'}</div>
  ${exc.length?`<details style="margin-top:12px"><summary class="sum" style="font-size:16px">Excluídos <span class="mut" style="margin-left:auto;margin-right:8px">${exc.length}</span></summary><p class="mut">Ficam guardados no aparelho e podem ser restaurados.</p>${exc.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.85">${item(p).replace('data-open','data-ver')}<button class="btn lt" data-rest="${esc(p.id)}" style="flex:none;min-height:44px">Restaurar</button></div>`).join('')}</details>`:''}
  <button class="btn lt w" style="margin-top:12px" id="dF">Fechar</button>`;if(!$('#dlg').open)$('#dlg').showModal();
  $('#dF').onclick=()=>$('#dlg').close();$('#dNovo').onclick=()=>{S=novo();lista.unshift(S);ls.set(KA,S.id);salvarJa();$('#dlg').close();ir('compra')};
  $('#dlgB').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{carregar(b.dataset.open);$('#dlg').close();render()});
  $('#dlgB').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>toast('Restaure para abrir este povoamento'));
  $('#dlgB').querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{const p=lista.find(x=>x.id===b.dataset.rest);if(p){delete p.excluido;salvarJa();toast('Povoamento restaurado')}abrirLista()});
- $('#dlgB').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmaExcluir(b.dataset.rm))}
-function confirmaExcluir(id){const p=lista.find(x=>x.id===id);if(!p)return;
+ $('#dlgB').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmaExcluir(b.dataset.rm));
+ $('#dlgB').querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>toast('Povoamento fechado — abra e reabra para edição antes de excluir'))}
+function confirmaExcluir(id){const p=lista.find(x=>x.id===id);if(!p)return;if((p.status||'rascunho')!=='rascunho')return toast('Povoamento fechado — reabra antes de excluir');
  $('#dlgB').innerHTML=`<h2 style="margin:0 0 8px;color:var(--bad);font-family:Archivo,sans-serif">Excluir povoamento?</h2>
  <p><b>${esc(dBR(p.data))} ${esc(p.fazenda||'')}</b> · ${esc(p.forn||'—')}${p.nf&&p.nf.num?' · NF '+esc(p.nf.num):''} · ${(p.pes||[]).length} pesagens</p>
  <p class="mut">Ele sai da lista e vai para <b>Excluídos</b>, guardado no aparelho — dá para restaurar depois.</p>
@@ -597,8 +623,8 @@ if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname
  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)mostra(w)})});
  const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{})};chk();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('online',chk);setInterval(chk,10*60*1000)}).catch(()=>{});
- let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input,textarea,select')&&ae.value){$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();location.reload()};return}rl=true;salvarJa();location.reload()})}
-render();salvarJa();
+ const hadCtrl=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!hadCtrl)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input,textarea,select')&&ae.value){$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();location.reload()};return}rl=true;salvarJa();location.reload()})}
+render();salvarJa();registraAcesso();
 }
 </script>
 </body>
