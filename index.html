@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Povoa e Transf">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="mp-icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="mp-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="mp-logo-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="mp-logo-192.png">
 <title>Povoamento e Transferência · Meu Pescado</title>
 <meta name="claude:search" content="Aplicativo de campo offline para povoamento de viveiros de camarão: amostras de PL/g, teste de estresse, chegada dos transfish, plano de densidade por viveiro com quanto falta a cada pesagem e conciliação com a nota fiscal.">
 <style>
@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v22 · 12/12/2026 14:30';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v23 · 12/12/2026 16:20';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
