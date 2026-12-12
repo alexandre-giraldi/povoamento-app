@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A2340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Povoa e Transf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Povoamento e Transferência · Meu Pescado</title>
+<meta name="claude:search" content="Aplicativo de campo offline para povoamento de viveiros de camarão: amostras de PL/g, teste de estresse, chegada dos transfish, plano de densidade por viveiro com quanto falta a cada pesagem e conciliação com a nota fiscal.">
+<style>
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(archivo-600.woff2) format('woff2')}@font-face{font-family:Archivo;font-weight:700;font-display:swap;src:url(archivo-700.woff2) format('woff2')}@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(archivo-800.woff2) format('woff2')}
+:root{--bg:#F2F6FA;--card:#fff;--ink:#0D1826;--mut:#51617A;--teal:#2B62A3;--tl:#E7F0FA;--navy:#0A2340;--or:#F2661C;--orl:#fff1e8;--ok:#11845b;--okl:#e3f4ec;--warn:#b26f00;--wl:#fff4d9;--bad:#c0322b;--bl:#fde7e5;--line:#DCE5EF;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+input[type=date],input[type=time],input[type=datetime-local]{display:block;min-width:0;text-align:left}
+::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:hidden;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+input,select,textarea{font:inherit;font-size:17px;color:var(--ink);width:100%;padding:11px 12px;border:1px solid #C9D6E4;border-radius:12px;background:#fff;min-height:48px;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d7581' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px #C4DCF5}
+textarea{min-height:76px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px}
+
+#rel{display:none}
+@page{size:A4;margin:11mm 10mm}
+@media print{html,body{background:#fff!important}body>*:not(#rel){display:none!important}#rel{display:block!important}}
+#rel{font:10.5px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#0D1826;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#rel .rh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #F2661C;padding-bottom:6px;margin-bottom:8px}
+#rel h1{font-family:Archivo,sans-serif;font-weight:700;font-size:19px;margin:0;color:#0A2340}#rel .rlogo{height:22px;width:auto;display:block;margin-bottom:6px}#rel .rs{color:#51617A;font-size:11px}
+#rel h2{font-family:Archivo,sans-serif;font-weight:700;font-size:12px;margin:8px 0 3px;color:#0A2340;border-bottom:1px solid #DCE5EF;padding-bottom:2px;break-after:avoid}
+#rel .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#rel .kpis div{background:#E7F0FA;border-radius:6px;padding:5px 7px}#rel .kpis b{display:block;font-family:Archivo,sans-serif;font-weight:800;font-size:15px;color:#0A2340}#rel .kpis span{font-size:9.5px;color:#51617A}
+#rel table{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
+#rel th{background:#0A2340;color:#fff;font-weight:600;text-align:left;padding:3px 5px;font-size:9.5px}
+#rel td{padding:2px 5px;border-bottom:1px solid #E4ECF5;vertical-align:top}#rel td.n,#rel th.n{text-align:right}
+#rel tr.tot td{font-weight:700;background:#F2F6FA;border-top:1.5px solid #0A2340}
+#rel .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 14px}#rel .kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted #DCE5EF;padding:1.5px 0}#rel .kv span{color:#51617A;white-space:nowrap;flex:none}#rel .kv b{text-align:right;overflow-wrap:anywhere;min-width:0}
+#rel .al{padding:4px 7px;border-radius:5px;margin:3px 0;font-size:10.5px}#rel .al.b{background:#fde7e5;color:#8f1d17}#rel .al.w{background:#fff4d9;color:#6e4500}#rel .al.k{background:#e3f4ec;color:#0c5f41}
+#rel .ass{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px}#rel td:first-child{white-space:nowrap}#rel .ass div{border-top:1px solid #0D1826;padding-top:3px;text-align:center;font-size:10px}
+#rel .ft{margin-top:10px;font-size:9px;color:#5d7581;text-align:right}
+#rel section{break-inside:avoid}
+#rel.cap{display:block!important;position:fixed;left:-10000px;top:0;width:794px;padding:40px 38px;background:#fff}
+#pv{position:fixed;inset:0;z-index:60;background:#0D1826f5;display:none;flex-direction:column;padding:calc(var(--sat) + 10px) 12px calc(var(--sab) + 12px)}
+#pv.on{display:flex}#pv .im{flex:1;overflow:auto;border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}#pv img{width:100%;display:block}
+#pv .bt{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+html.android body{font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+html.android .btn{border-radius:12px;letter-spacing:.2px}html.android body nav{background:#fff;box-shadow:0 -1px 4px #0001}
+html.desktop body{font-size:16px}
+@media (min-width:820px){html body main{max-width:760px}html body nav{left:calc(50% - 380px);right:auto;width:760px;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}html body header{justify-content:center}html body header .t{max-width:600px}html body #upd{left:calc(50% - 280px);right:auto;width:560px}html body .hero .big{font-size:48px}}
+@media (hover:hover){.btn:hover{filter:brightness(1.07)}.chip:hover{border-color:var(--teal)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(var(--sat) + 4px) 12px 8px;display:flex;align-items:center;gap:10px}
+header .t{flex:1}
+header .brand{display:flex;align-items:center;gap:8px;margin:2px 0 5px;min-width:0}header .logo{display:block;height:17px;width:auto;flex:none}header .brand span{font-family:Archivo,sans-serif;font-weight:600;font-size:11.5px;letter-spacing:.2px;color:#C4DCF5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid #ffffff40;padding-left:8px}
+.hero{background:linear-gradient(160deg,#0F3057,#0A2340 60%,#061A30)}
+header h1{margin:0;font-size:16px;font-family:Archivo,sans-serif;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:#ffffff1f;border:0;border-radius:12px;min-width:44px;height:44px;display:grid;place-items:center;color:#fff;padding:0 10px;font-size:14px;font-weight:600}
+.ib svg{width:22px;height:22px}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ffffff26;margin-left:6px;vertical-align:2px}
+.pill.fin{background:var(--or)}.pill.env{background:var(--ok)}
+#net{width:8px;height:8px;border-radius:50%;display:inline-block;background:#7fd1a4;margin-right:5px;vertical-align:1px}
+#net.off{background:#f3a29c}
+main{padding:12px 12px calc(96px + var(--sab));max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px #0D182614}
+.card h2{font-size:18px;margin:0 0 4px;color:var(--navy);font-family:Archivo,sans-serif;font-weight:700;letter-spacing:-.2px}
+.card>p.mut{margin:0 0 12px}
+.mut{color:var(--mut);font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st{display:grid;gap:10px}
+.btn{border:0;border-radius:14px;min-height:50px;padding:12px 16px;font-weight:700;font-family:Archivo,sans-serif;background:var(--teal);color:#fff;font-size:16px}
+.btn.or{background:var(--or)}.btn.nv{background:var(--navy)}.btn.lt{background:var(--tl);color:var(--navy)}.btn.rd{background:var(--bl);color:var(--bad)}
+.btn.w{width:100%}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kp div{background:var(--tl);border-radius:14px;padding:10px 12px}
+.kp b{display:block;font-family:Archivo,sans-serif;font-size:20px;color:var(--navy);line-height:1.15;font-variant-numeric:tabular-nums}
+.kp span{font-size:13px;color:var(--mut)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#E4ECF5;border-radius:12px;padding:3px;gap:3px;margin-top:4px}
+.seg button{border:0;background:transparent;border-radius:10px;min-height:46px;font-size:15px;font-weight:600;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px #0002}
+.ch{display:grid;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;text-align:left;width:100%}
+.chip b{display:block;font-size:15px}.chip span{font-size:13px;color:var(--mut)}
+.chip.on{border-color:var(--teal);background:var(--tl)}
+.c1.on{border-color:var(--ok);background:var(--okl)}.c3.on{border-color:var(--warn);background:var(--wl)}.c4.on{border-color:var(--bad);background:var(--bl)}
+.it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.ith{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.ith b{font-size:16px}
+.x{border:0;background:var(--bl);color:var(--bad);border-radius:10px;min-width:44px;min-height:44px;font-size:14px;font-weight:600;padding:0 10px}
+.badge{display:inline-block;background:var(--tl);color:var(--navy);font-weight:700;border-radius:8px;padding:2px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+.al{font-size:14px;padding:9px 12px;border-radius:12px;margin-top:8px}
+.al.w{background:var(--wl);color:#6e4500}.al.b{background:var(--bl);color:#8f1d17}.al.k{background:var(--okl);color:#0c5f41}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bar{height:10px;background:#E4ECF5;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;border-radius:6px}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.sum{font-family:Archivo,sans-serif;display:flex;justify-content:space-between;align-items:center;font-weight:650;color:var(--navy);font-size:18px;min-height:48px}
+.sum::after{content:'›';transform:rotate(90deg);font-size:22px;color:var(--mut);transition:transform .2s}
+details[open] .sum::after{transform:rotate(-90deg)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 4px calc(6px + var(--sab))}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--teal)}
+nav button i{position:absolute;top:3px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--or)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 66px);pointer-events:none;background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:92vw;box-shadow:0 6px 20px #0004}
+dialog{border:0;border-radius:20px;padding:18px;width:min(560px,calc(100vw - 24px));max-height:85vh;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0D182699}
+pre{white-space:pre-wrap;background:#f1f5f6;padding:10px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+.hs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.vc{flex:none;scroll-snap-align:start;border:2px solid var(--line);background:#fff;border-radius:14px;padding:9px 12px;text-align:left;min-width:118px}
+.vc b{display:block;font-size:15px}.vc span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.vc.on{border-color:var(--or);background:var(--orl)}
+.vc.done{border-color:var(--ok)}
+.hero{background:var(--navy);color:#fff;border-radius:18px;padding:16px;margin-bottom:12px}
+.hero .mut{color:#d6e7ec}
+.hero .big{font-family:Archivo,sans-serif;font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.hero .sub{font-size:16px;margin-top:2px}
+.hero .bar{background:#ffffff26}
+.gin{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:12px}
+#gIn{scroll-margin-top:150px}#gIn::placeholder{font-weight:500;font-size:18px;color:#8a9ca3}
+.gin input{font-size:24px;font-weight:700;text-align:center;min-height:58px;border:0}
+.gin .btn{min-height:58px;font-size:20px}
+.tfc,.hs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.tfc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px;scroll-snap-type:x mandatory;padding-right:30px}
+.tfc button{flex:none;scroll-snap-align:start;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:10px;min-height:46px;min-width:58px;padding:0 12px;background:#ffffff1f;color:#fff;font-weight:700}
+.tfc button.on{background:var(--or)}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff1f;font-size:15px;font-variant-numeric:tabular-nums}
+.pl:last-child{border:0}
+.pl .x{background:#ffffff1f;color:#fff;min-height:44px}
+body:has(input:focus,select:focus,textarea:focus) nav{display:none}
+#warn{display:none;position:fixed;top:0;left:0;right:0;z-index:99;background:var(--bad);color:#fff;padding:calc(var(--sat) + 6px) 12px 8px;text-align:center;font-weight:700}
+body.semSalvar #warn{display:block}
+#upd{display:none;position:fixed;left:12px;right:12px;bottom:calc(76px + var(--sab));z-index:30;background:var(--navy);color:#fff;border-radius:14px;padding:12px;align-items:center;gap:10px;box-shadow:0 6px 20px #0004}
+#upd.on{display:flex}#upd span{flex:1;font-size:14px}
+</style>
+<header>
+  <div class="t"><div class="brand"><svg class="logo" role="img" aria-label="Meu Pescado" viewBox="0 0 284 41" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_7529_2532)"><path d="M19.9298 26.7059C20.1906 25.8738 20.1149 25.131 19.7582 24.3376C18.9396 22.5154 17.0728 20.1707 15.9732 18.404C13.0758 13.7508 10.2474 9.02027 7.26587 4.40663L7.17249 4.05749C10.9137 4.02384 15.8958 3.71004 18.3171 7.15849C20.5154 10.2881 22.3721 13.9216 24.4661 17.1412C24.8261 17.9977 24.7445 18.8928 24.3609 19.7248L19.9298 26.7067V26.7059Z" fill="#FF6E01"/><path d="M19.9298 26.7057C19.5781 27.8263 17.8585 30.192 16.8868 30.8818C14.0096 32.9253 10.4265 32.4719 7.09082 32.508L15.9732 18.4038C17.0736 20.1705 18.9404 22.516 19.7581 24.3374C20.114 25.1308 20.1906 25.8728 19.9298 26.7057Z" fill="white"/><path d="M34.06 28.9619C34.5859 27.6327 34.3839 26.523 33.721 25.3099C32.4128 22.9148 30.6545 20.6214 29.2151 18.3221C29.1612 18.2355 29.1292 18.0403 29.0375 17.8948C25.4612 12.1824 21.847 6.49192 18.3145 0.752634C21.2859 0.846858 24.2565 0.43715 27.1497 1.24226C29.1133 1.78826 30.8976 2.76921 32.0923 4.44926C34.808 8.2662 37.0281 12.7284 39.6891 16.6135C40.1569 17.5995 40.2107 18.7335 39.8077 19.7481C37.9948 22.876 36.0102 25.9156 34.06 28.9628V28.9619ZM35.7712 16.5689C35.7712 15.5854 34.972 14.7879 33.9869 14.7879C33.0017 14.7879 32.2025 15.5854 32.2025 16.5689C32.2025 17.5524 33.0017 18.3499 33.9869 18.3499C34.972 18.3499 35.7712 17.5524 35.7712 16.5689Z" fill="#FF6E01"/><path d="M34.0601 28.9621C33.7875 29.6502 32.767 31.1806 32.3135 31.8527C31.362 33.2636 30.3449 34.0805 28.7852 34.7788C25.4251 36.2838 21.9009 35.8388 18.3153 35.8926L29.2159 18.3223C30.6554 20.6215 32.4137 22.9149 33.7219 25.31C34.384 26.5232 34.5867 27.6328 34.0609 28.9621H34.0601Z" fill="white"/><path d="M33.9869 18.3501C34.9724 18.3501 35.7713 17.5527 35.7713 16.5691C35.7713 15.5855 34.9724 14.7881 33.9869 14.7881C33.0014 14.7881 32.2025 15.5855 32.2025 16.5691C32.2025 17.5527 33.0014 18.3501 33.9869 18.3501Z" fill="white"/><path d="M9.02914 23.8042C9.16122 23.2927 9.12589 22.9023 8.92734 22.4144C8.46379 21.2752 7.06893 19.4555 6.36477 18.3232C4.44495 15.2348 2.52091 12.1456 0.567438 9.07737L0.469849 8.81152H4.063C5.05825 8.81152 6.94695 9.67637 7.61661 10.4226L12.0544 17.518C12.2521 18.0733 12.2227 18.6176 12.0056 19.1577C11.5867 20.1992 10.1396 22.1847 9.46577 23.2321C9.34042 23.4264 9.21506 23.6654 9.0283 23.8033L9.02914 23.8042Z" fill="#FF6E01"/><path d="M9.02921 23.8039C8.83824 24.5425 7.69913 26.194 7.08415 26.6584C5.2148 28.0701 2.59671 27.8227 0.38916 27.8337L6.36401 18.3237C7.06817 19.4561 8.46303 21.2758 8.92658 22.4149C9.12512 22.9029 9.16046 23.2924 9.02837 23.8047L9.02921 23.8039Z" fill="white"/><path d="M133.459 40.7299C131.716 40.4152 130.988 39.4848 131.118 37.7088C132.451 32.0032 133.391 26.1865 134.789 20.4977C136.539 13.3787 140.953 7.65621 149.138 9.07883C161.822 11.2839 158.714 29.0401 149.443 32.8688C145.733 34.4008 140.694 34.2444 138.582 30.3357C138.465 30.1195 138.452 29.8023 138.223 29.6871L135.961 40.7299H133.459ZM146.523 13.5915C141.445 13.8464 139.602 20.194 139.915 24.4114C140.302 29.6349 146.505 30.3525 149.525 26.7434C152.654 23.0014 153.476 13.2424 146.523 13.5915Z" fill="white"/><path d="M72.4153 13.1643L73.8237 11.3875C76.3989 8.90656 80.0172 8.0577 83.4766 9.01424C87.5863 10.1508 88.7313 13.7154 88.4823 17.6375C87.6368 22.7904 86.3505 27.865 85.3258 32.9843C82.4536 33.0533 79.9062 33.1988 80.4303 29.5081C80.92 26.0579 82.2273 22.4572 82.6581 18.997C83.0316 15.9928 82.7464 13.309 78.9968 13.569C76.3114 13.7549 74.9072 15.631 74.1703 18.0203L70.8859 32.9574C68.0137 33.0566 65.6177 33.2426 66.141 29.5905C66.6676 25.9116 68.0162 22.0955 68.5185 18.4224C68.9316 15.3971 67.9237 13.2653 64.5451 13.569C61.6695 13.8281 60.3167 16.3713 59.6976 18.8859L56.6597 32.9818C54.018 33.0558 51.4209 33.1845 51.7549 29.7378C53.6874 23.0646 53.4013 13.2998 60.5725 9.76468C64.6208 7.76913 70.9877 8.11911 72.417 13.1635L72.4153 13.1643Z" fill="#FF6E01"/><path d="M254.146 10.7752C254.447 11.0789 254.727 11.4928 254.966 11.8504L255.627 13.3251L258.219 1.08269C259.366 1.10877 260.578 0.91359 261.658 1.38219C263.207 2.05606 263.084 3.86063 262.869 5.27989C261.613 10.612 260.742 16.0484 259.449 21.3704C258.148 26.7202 255.849 31.8579 249.993 33.2915C245.341 34.4306 240.642 33.2806 237.992 29.1162C234.313 23.334 237.64 13.4892 243.462 10.2485C246.535 8.53905 251.487 8.09485 254.147 10.7744L254.146 10.7752ZM248.748 13.5111C241.758 14.1092 239.438 28.3228 246.553 29.0329C252.762 29.6529 254.533 22.7089 254.083 17.8092C253.819 14.9371 251.573 13.2688 248.748 13.5111Z" fill="white"/><path d="M94.458 23.3204V24.7313C94.458 25.0568 94.7803 26.026 94.9292 26.3566C96.6774 30.2493 103.589 29.1707 106.653 27.5538C106.887 27.4293 107.483 26.9792 107.66 26.9464C107.879 26.9052 107.777 27.3165 107.76 27.4495C107.172 31.7409 104.153 33.113 100.151 33.4756C83.1057 35.0194 86.9832 9.38191 101.686 8.57175C105.835 8.34292 110.756 10.7196 111.095 15.2979C111.434 19.8762 109.044 21.8397 104.89 22.7315C101.481 23.4634 97.9284 23.3019 94.4589 23.3213L94.458 23.3204ZM94.9426 19.3706C97.4143 19.3369 99.9508 19.4867 102.401 19.1173C104.223 18.8422 105.998 18.128 105.833 15.9549C105.625 13.2174 102.492 12.8615 100.337 13.3494C97.4707 13.9981 95.3044 16.4757 94.9426 19.3706Z" fill="#FF6E01"/><path d="M129.513 9.22512C130.916 9.24363 133.363 8.95759 134.169 10.3987C134.738 11.415 134.44 12.3581 134.241 13.4215C133.603 16.8396 132.809 20.8038 131.901 24.1437C130.169 30.5148 126.09 33.9321 119.284 33.5603C112.061 33.1657 110.25 28.0986 111.44 21.693C112.21 17.5421 113.283 13.4333 114.118 9.29495C114.224 9.16959 115.845 9.19483 116.141 9.2125C118.596 9.35384 119.415 10.1211 119.073 12.629C118.601 16.0867 117.331 19.684 116.848 23.1434C116.333 26.8308 117.357 29.0072 121.39 28.7254C124.295 28.5226 125.64 26.2259 126.374 23.7054L129.513 9.2268V9.22512Z" fill="#FF6E01"/><path d="M283.889 17.1141C283.955 17.9512 283.934 19.1677 283.889 20.0157C283.458 28.0778 276.923 35.1707 268.383 33.5193C257.435 31.4018 258.958 16.6691 266.26 11.3252C272.393 6.83775 283.207 8.46733 283.889 17.1141ZM272.972 13.5109C268.017 13.9206 265.91 20.0738 266.202 24.3307C266.589 29.9463 273.066 30.436 276.09 26.3759C278.928 22.5665 280.154 12.9161 272.972 13.5109Z" fill="white"/><path d="M163.254 23.4818V24.7311C163.254 25.4933 163.811 26.8755 164.305 27.4695C166.346 29.9227 171.833 29.3128 174.475 28.1938C174.928 28.002 176.263 27.1515 176.536 27.1069C176.676 27.0842 176.662 27.0985 176.642 27.2121C176.406 28.5388 176.287 29.6762 175.48 30.8094C174.078 32.7763 170.93 33.5966 168.627 33.7211C152.21 34.6095 156.047 11.3007 168.728 8.99643C173.159 8.19132 179.379 10.0119 179.878 15.2296C180.766 24.5191 169.397 23.3127 163.254 23.4818ZM163.658 19.5311C165.633 19.4991 167.621 19.6093 169.591 19.4503C171.309 19.3115 174.411 19.0339 174.638 16.8305C174.927 14.0215 172.379 13.0557 170.007 13.3358C166.611 13.7371 164.267 16.2425 163.658 19.5311Z" fill="white"/><path d="M197.894 15.7435C197.79 15.8352 197.395 15.3498 197.286 15.2623C195.039 13.4628 190.079 12.8032 187.533 14.1459C186.423 14.7306 185.558 16.308 186.393 17.4311C187.229 18.5543 191.327 19.372 192.781 20.0821C199.221 23.2226 196.553 30.7345 190.809 32.8915C187.869 33.9962 182.958 34.2342 180.266 32.4128C178.05 30.9128 178.446 29.0098 179 26.7055C179.131 26.5835 179.656 27.1876 179.814 27.3037C182.02 28.9333 186.807 29.8225 189.31 28.6556C190.84 27.9431 191.566 25.5446 190.136 24.4155C187.404 22.2593 180.976 22.7245 180.536 17.7979C179.854 10.1935 190.25 6.98568 196.011 9.68538C198.858 11.0197 198.589 13.0665 197.894 15.7444V15.7435Z" fill="white"/><path d="M231.239 18.5613C231.884 16.0416 231.774 14.0309 228.835 13.5127C225.732 12.965 222.715 13.649 220.155 15.4367C219.975 15.5621 219.017 16.4404 218.889 16.3083C219.092 14.0158 219.552 12.2709 221.446 10.8416C225.74 7.60178 234.762 7.83566 236.531 13.8105C237.362 16.6179 236.015 21.8347 235.305 24.7574C234.455 28.2588 233.157 31.3136 229.625 32.7892C223.782 35.2298 213.879 33.2258 215.924 24.9971C217.451 18.8532 226.118 18.3863 231.239 18.5621V18.5613ZM230.354 22.5145C227.673 22.528 222.538 22.024 221.469 25.2924C220.361 28.6753 223.526 29.6655 226.252 29.1809C228.477 28.7855 229.34 27.3149 229.844 25.2706C229.924 24.9483 230.453 22.6146 230.354 22.5145Z" fill="white"/><path d="M217.595 16.0659C217.404 16.1946 216.919 15.4063 216.709 15.2187C214.954 13.6497 211.605 13.5513 209.441 14.1722C206.159 15.1144 204.2 18.0968 203.731 21.3677C202.731 28.3227 208.709 30.3502 214.207 27.5537C214.395 27.4587 215.177 26.8799 215.336 27.0288C214.93 29.5123 214.297 31.3328 211.999 32.604C205.685 36.0945 198.209 31.3622 197.811 24.3324C197.329 15.8489 203.993 8.19816 212.791 8.89475C215.154 9.08151 218.254 10.6396 218.166 13.3687C218.158 13.6379 217.71 15.9893 217.596 16.0667L217.595 16.0659Z" fill="white"/></g><defs><clipPath id="clip0_7529_2532"><rect width="283.542" height="40" fill="white" transform="translate(0.38916 0.72998)"/></clipPath></defs></svg><span>Povoamento e Transferência</span></div><h1 id="ttl">Povoamento</h1><small><span id="net"></span><span id="sub"></span></small></div>
+  <button class="ib" id="bList" aria-label="Povoamentos salvos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <button class="ib" id="bCfg" aria-label="Ajustes e Meu Pescado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><div id="dlgB"></div></dialog>
+<div id="rel"></div>
+<div id="pv"><div class="im" id="pvIm"></div><div class="bt"><button class="btn lt" id="pvX">Fechar</button><button class="btn or" id="pvS">Compartilhar / Salvar PDF</button></div></div>
+<div id="toast" class="toast" hidden></div>
+<div id="warn">NÃO ESTÁ SALVANDO — exporte o backup (.json) agora</div>
+<div id="upd"><span>Nova versão do app disponível.</span><button class="btn or" id="bUpd" style="min-height:44px">Atualizar</button></div>
+
+<script>
+{
+/* ============ armazenamento ============ */
+const UA=navigator.userAgent||'';const PLAT=(/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'ios':/Android/i.test(UA)?'android':'desktop';
+const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const INAPP=/FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//i.test(UA);const IOS_SAFARI=PLAT==='ios'&&/Safari/i.test(UA)&&!/CriOS|FxiOS|EdgiOS/i.test(UA)&&!INAPP;
+document.documentElement.classList.add(PLAT);if(STANDALONE)document.documentElement.classList.add('pwa');
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;const c=document.getElementById('instCard');if(c)c.outerHTML=instalarH()});addEventListener('appinstalled',()=>{instEvt=null;toast('App instalado ✓')});
+function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
+ if(PLAT==='ios')b=IOS_SAFARI?'No iPhone: toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>. Assim funciona offline e não perde os dados.':'Abra este link no <b>Safari</b> para instalar no iPhone (navegadores dentro do WhatsApp/Instagram não instalam apps).';
+ else if(PLAT==='android')b=instEvt?'Instale o app no Android para usar offline pelo ícone.<br><button class="btn or w" style="margin-top:8px" data-a="instalar">Instalar app</button>':INAPP?'Abra este link no <b>Chrome</b> para instalar.':'No Chrome: menu <b>⋮</b> e depois <b>Instalar app</b> (ou Adicionar à tela inicial).';
+ else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
+ return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
+const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
+const APP_VER='v19 · 12/12/2026 11:50';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const VIV0=[]; /* app público: sem dados de nenhuma fazenda — cada usuário cadastra ou importa do Meu Pescado */
+let cfg=Object.assign({agua:10,bonif:20,o2min:5,tmin:24,tmax:32,dsal:5,dens:'',tol:2,viv:VIV0,vivUpd:'',mp:{},forn:[]},ls.get(KC,{}));
+if(cfg.vivV!==2){cfg.viv=cfg.viv||VIV0;cfg.vivV=2}
+if(!cfg.mp)cfg.mp={};
+let lista=ls.get(KL,[]);
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const agoraDT=()=>{const d=new Date();return hoje()+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function novo(){return{id:'p'+Date.now(),criado:new Date().toISOString(),status:'rascunho',data:hoje(),hora:'',fazenda:'',forn:'',lab:'',resp:'',
+ nf:{num:'',valor:'',qtd:''},bonif:nstr(cfg.bonif),agua:nstr(cfg.agua),plgLab:'',idade:'',saida:'',chegada:'',viagemH:'',stCheg:'',stAlim:'',tfPrev:'',salViv:'',
+ tf:[{id:'T1',o2:'',t:'',sal:'',obs:''}],am:[{tf:'',n:'',g:''},{tf:'',n:'',g:''},{tf:'',n:'',g:''}],es:{n:'',v:'',min:'30',sal:'',obs:''},
+ pes:[],plano:[],ui:{viv:'',tf:'T1'},prefixo:'',obs:''}}
+function norm(p){const b=novo();for(const k in b)if(p[k]==null)p[k]=b[k];p.nf=Object.assign({num:'',valor:'',qtd:''},p.nf);p.es=Object.assign(b.es,p.es);
+ ['tf','am','pes','plano'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});if(!p.tf.length)p.tf=b.tf;if(!p.am.length)p.am=b.am;
+ p.ui=Object.assign({viv:'',tf:p.tf[0].id},p.ui);p.pes=p.pes.filter(x=>x&&(x.g!==''||x.viv));p.status=p.status||'rascunho';if(!Array.isArray(p.lixo))p.lixo=[];return p}
+lista.forEach(norm);
+let S=null;const UI={plan:null};
+function carregar(id){UI.plan=null;S=lista.find(p=>p.id===id&&!p.excluido)||lista.find(p=>!p.excluido)||null;if(!S){S=novo();lista.unshift(S)}ls.set(KA,S.id)}
+carregar(ls.get(KA,''));
+let tS=null;const salvar=()=>{clearTimeout(tS);tS=setTimeout(salvarJa,200)};
+function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
+ const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));cab()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarJa()});
+addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
+
+/* ============ util ============ */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return NaN;let s=String(v).trim().replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^-?\d*\.?\d+$/.test(s)?parseFloat(s):NaN};
+function nstr(x){return x===''||x==null?'':String(x).replace('.',',')}
+const ok=x=>Number.isFinite(x);
+const f=(x,d=0)=>ok(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const brl=x=>ok(x)?x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+const pct=(x,d=1)=>ok(x)?f(x,d)+'%':'—';
+const dBR=s=>s?s.split('-').reverse().join('/'):'';
+const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],S);
+function setp(p,v){const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v}
+const IN=(p,l,o={})=>`<label>${l}<input data-k="${p}" value="${esc(get(p))}" ${o.t?`type="${o.t}"`:`inputmode="${o.im||'decimal'}"`} ${o.ph?`placeholder="${esc(o.ph)}"`:''} enterkeyhint="next"></label>`;
+const TX=(p,l,ph='')=>`<label>${l}<input data-k="${p}" value="${esc(get(p))}" placeholder="${esc(ph)}" autocapitalize="sentences" enterkeyhint="next"></label>`;
+function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,ms)}
+const fzSel=()=>String(S.fazenda||'').split(' + ').map(x=>x.trim()).filter(Boolean);
+const fzList=()=>{const l=(cfg.fazendas&&cfg.fazendas.length?cfg.fazendas:[...new Set(cfg.viv.map(v=>v.fz).filter(Boolean))]);fzSel().forEach(f=>{if(!l.includes(f))l.push(f)});return l};
+const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};
+function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.plano||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
+const ST_CH=[{t:'Excelente',d:'Natação ativa, contra a corrente, resposta rápida, sem mortos'},{t:'Boa',d:'Ativas, poucas letárgicas, mortalidade desprezível'},{t:'Regular',d:'Muitas no fundo/letárgicas, alguma mortalidade'},{t:'Ruim',d:'Letargia geral, mortos visíveis, cor alterada'}];
+const ST_AL=[{t:'Intestino cheio',d:'Maioria com trato cheio e contínuo'},{t:'Parcial',d:'Falhas no trato ou parte vazia'},{t:'Vazio',d:'Maioria sem alimento'},{t:'Não avaliado',d:'Sem observação em lupa'}];
+
+/* ============ cálculos ============ */
+function C(){const r={};const ag=num(S.agua),bo=num(S.bonif);r.ag=ok(ag)&&ag>=0&&ag<100?ag:0;r.bo=ok(bo)?bo:0;const fat=1-r.ag/100;
+ r.am=S.am.map(a=>{const n=num(a.n),g=num(a.g);return{tf:a.tf,n,g,r:n>0&&g>0?n/g:NaN}});const val=r.am.filter(a=>ok(a.r));r.nAm=val.length;
+ const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;r.plg=val.length?mean(val.map(a=>a.r)):NaN;r.plgFonte=val.length?'amostras':'';
+ if(!val.length&&num(S.plgLab)>0){r.plg=num(S.plgLab);r.plgFonte='lab'}
+ r.plgPool=val.length?val.reduce((s,a)=>s+a.n,0)/val.reduce((s,a)=>s+a.g,0):NaN;
+ if(val.length>1){const sd=Math.sqrt(val.reduce((s,a)=>s+(a.r-r.plg)**2,0)/(val.length-1));r.cv=sd/r.plg*100}
+ r.plgTf={};S.tf.forEach(t=>{const v=val.filter(a=>a.tf===t.id);r.plgTf[t.id]=v.length?{v:mean(v.map(a=>a.r)),n:v.length,own:1}:{v:r.plg,n:val.length,own:0}});
+ const plgDe=tf=>r.plgTf[tf]?r.plgTf[tf].v:r.plg;r.plgDe=plgDe;
+ r.pes=S.pes.map(p=>{const g=num(p.g),liq=g>0?g*fat:NaN,pl=plgDe(p.tf);return{...p,g,liq,plg:pl,pls:ok(liq)&&ok(pl)?liq*pl:NaN}});
+ const vm={};r.pes.forEach(p=>{if(!p.viv||!(p.g>0))return;const v=vm[p.viv]||(vm[p.viv]={n:p.viv,g:0,liq:0,pls:0,partes:[]});v.g+=p.g;v.liq+=p.liq;v.pls+=ok(p.pls)?p.pls:0;v.partes.push(p)});
+ r.viv=Object.values(vm).sort((a,b)=>a.n.localeCompare(b.n,'pt',{numeric:true}));
+ r.tot=r.viv.reduce((s,v)=>s+v.pls,0);r.totG=r.viv.reduce((s,v)=>s+v.g,0);r.semViv=r.pes.filter(p=>p.g>0&&!p.viv).length;r.pesInv=r.pes.filter(p=>!(p.g>0)).length;
+ r.tfPes={};r.pes.forEach(p=>{if(!(p.g>0))return;const t=r.tfPes[p.tf]||(r.tfPes[p.tf]={g:0,pls:0});t.g+=p.g;t.pls+=ok(p.pls)?p.pls:0});
+ const nq=num(S.nf.qtd),nv=num(S.nf.valor);r.nfQ=nq;r.nfV=nv;r.esp=ok(nq)?nq*(1+r.bo/100):NaN;
+ r.difEsp=r.tot-r.esp;r.difEspP=r.esp>0&&r.tot>0?(r.tot/r.esp-1)*100:NaN;r.difNfP=nq>0&&r.tot>0?(r.tot/nq-1)*100:NaN;
+ r.milNf=ok(nv)&&nq>0?nv/nq*1000:NaN;r.milEsp=ok(nv)&&r.esp>0?nv/r.esp*1000:NaN;r.milRec=ok(nv)&&r.tot>0?nv/r.tot*1000:NaN;
+ const en=num(S.es.n),ev=num(S.es.v);r.surv=en>0&&ok(ev)&&ev<=en?ev/en*100:NaN;r.viaveis=ok(r.surv)&&r.tot>0?r.tot*r.surv/100:NaN;
+ r.plgLab=num(S.plgLab);r.difLab=ok(r.plgLab)&&r.plgLab>0&&ok(r.plg)?(r.plg/r.plgLab-1)*100:NaN;
+ let h=num(S.viagemH);if(S.saida&&S.chegada){const d=(new Date(S.chegada)-new Date(S.saida))/36e5;if(ok(d)&&d>=0)h=d}r.viagem=h;
+ r.tfRec=S.tf.length;r.tfPrev=num(S.tfPrev);
+ r.plano=S.plano.map(p=>{const a=area(p.viv),d=num(p.dens),mm=num(p.meta);{const v=cfg.viv.find(x=>x.n===p.viv);if(v&&ok(num(v.a))&&p.area!==v.a)p.area=v.a}const meta=mm>0?mm:(ok(a)&&d>0?a*1e4*d:NaN);
+  const v=vm[p.viv],feito=v?v.pls:0,gFeito=v?v.g:0,falta=ok(meta)?meta-feito:NaN;
+  const tfA=S.ui.viv===p.viv&&S.ui.tf?S.ui.tf:([...r.pes].reverse().find(x=>x.viv===p.viv&&x.g>0)||{}).tf;
+  const plgU=tfA?plgDe(tfA):r.plg;const gFalta=ok(falta)&&plgU>0&&fat>0?falta/plgU/fat:NaN;
+  const tol=(ok(num(cfg.tol))?num(cfg.tol):2)/100;const est=!ok(meta)?'sem':Math.abs(falta)<=meta*tol?'ok':falta<0?'over':'run';
+  return{...p,a,meta,feito,gFeito,falta,gFalta,plgU,tfA,est,pct:meta>0?feito/meta*100:NaN,dReal:a>0?feito/(a*1e4):NaN}});
+ r.plano.forEach(p=>{p.metaG=ok(p.meta)&&p.plgU>0&&fat>0?p.meta/p.plgU/fat:NaN});
+ r.metaTot=r.plano.reduce((s,p)=>s+(ok(p.meta)?p.meta:0),0);r.metaGTot=r.plano.reduce((s,p)=>s+(ok(p.metaG)?p.metaG:0),0);
+ r.feitoTot=r.plano.reduce((s,p)=>s+p.feito,0);r.pend=r.plano.filter(p=>p.est==='run');r.overs=r.plano.filter(p=>p.est==='over');r.overTot=r.overs.reduce((s,p)=>s-p.falta,0);r.gOverTot=r.overs.reduce((s,p)=>s-(ok(p.gFalta)?p.gFalta:0),0);r.gFeitoTot=r.plano.reduce((s,p)=>s+p.gFeito,0);r.faltaTot=r.pend.reduce((s,p)=>s+p.falta,0);r.gFaltaTot=r.pend.reduce((s,p)=>s+(ok(p.gFalta)?p.gFalta:0),0);r.areaPl=r.plano.reduce((s,p)=>s+(ok(p.a)?p.a:0),0);
+ r.dPos=r.areaPl>0&&ok(r.esp)?r.esp/(r.areaPl*1e4):NaN;r.al=alertas(r);return r}
+function alertas(r){const a=[];
+ S.tf.forEach(t=>{const o=num(t.o2),te=num(t.t),sa=num(t.sal),sv=num(S.salViv);
+  if(ok(o)&&o<cfg.o2min)a.push(['b',`${t.id}: O₂ ${f(o,1)} mg/L — abaixo de ${cfg.o2min}`,'tf']);
+  if(ok(te)&&(te<cfg.tmin||te>cfg.tmax))a.push(['w',`${t.id}: ${f(te,1)} °C fora de ${cfg.tmin}–${cfg.tmax} °C`,'tf']);
+  if(ok(sa)&&ok(sv)&&Math.abs(sa-sv)>cfg.dsal)a.push(['w',`${t.id}: salinidade ${f(sa,1)} × viveiro ${f(sv,1)} (Δ ${f(Math.abs(sa-sv),1)} ‰)`,'tf'])});
+ if(ok(r.tfPrev)&&r.tfPrev!==r.tfRec)a.push(['w',`Transfish previstos ${r.tfPrev}, cadastrados ${r.tfRec}`,'tf']);
+ if(ok(r.cv)&&r.cv>10)a.push(['w',`CV das amostras ${f(r.cv,1)}% — faça mais uma amostra`,'am']);
+ if(r.nAm>0&&r.nAm<3)a.push(['w',`Só ${r.nAm} amostra(s) válida(s) — o ideal é 3 a 5`,'am']);
+ if(ok(r.difLab)&&Math.abs(r.difLab)>10)a.push(['w',`PL/g medido ${r.difLab>0?'+':''}${f(r.difLab,1)}% vs laboratório`,'am']);
+ const en=num(S.es.n),ev=num(S.es.v);if(en>0&&ev>en)a.push(['b','Estresse: vivas maior que colocadas','es']);
+ if(ok(r.surv)&&r.surv<80)a.push(['b',`Estresse com ${pct(r.surv)} de sobrevivência`,'es']);
+ if(ok(r.esp)&&r.metaTot>r.esp*1.001)a.push(['w',`Plano pede ${f(r.metaTot)} PL; esperado ${f(r.esp)} (faltam ${f(r.metaTot-r.esp)})`,'pv']);
+ if(ok(r.difEspP)&&r.difEspP<-5)a.push(['b',`Recebido ${pct(r.difEspP)} vs esperado (NF + bonificação)`,'pv']);
+ if(r.semViv)a.push(['w',`${r.semViv} pesagem(ns) sem viveiro`,'pv']);
+ if(r.pesInv)a.push(['b',`${r.pesInv} pesagem(ns) com peso inválido (zero, negativo ou ilegível) — não contam`,'pv']);
+ if(S.agua!==''&&!ok(num(S.agua)))a.push(['b','Desconto de água inválido — usando 0%','pv']);
+ if(S.saida&&S.chegada&&new Date(S.chegada)<new Date(S.saida))a.push(['w','Chegada anterior à saída — confira os horários','ch']);
+ if(!ok(r.plg)&&S.pes.length)a.push(['b','Sem PL/g: preencha as Amostras (ou o PL/g do laboratório na Compra) — as pesagens estão contando 0 PL','pv']);
+ if(r.plgFonte==='lab')a.push(['w',`Usando PL/g do laboratório (${f(r.plg,1)}) porque não há amostras — provisório`,'pv']);
+ if(['3','4'].includes(S.stCheg))a.push(['b',`Chegada: ${ST_CH[S.stCheg-1].t}`,'ch']);
+ return a}
+
+/* ============ telas ============ */
+const IC={compra:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/>',chegada:'<path d="M3 16V7h11v9M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',amostras:'<path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3"/>',estresse:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',povoar:'<path d="M2 15c3-3 5-3 8 0s5 3 8 0 3-2 4-1"/><path d="M2 20c3-3 5-3 8 0s5 3 8 0 3-2 4-1"/><path d="M12 3v8M8 7l4 4 4-4"/>',resumo:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'};
+const TABS=[['compra','Compra'],['chegada','Chegada'],['amostras','Amostras'],['estresse','Estresse'],['povoar','Povoar'],['resumo','Resumo']];
+let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab)&&tab!=='ajustes')tab='compra';
+const tfOpt=(sel,blank)=>(blank?`<option value="">${blank}</option>`:'')+S.tf.map(t=>`<option value="${esc(t.id)}" ${sel===t.id?'selected':''}>${esc(t.id)}</option>`).join('');
+const seg=(p,opts)=>`<div class="seg">${opts.map(o=>`<button data-a="seg" data-p="${p}" data-v="${esc(o)}" class="${get(p)===o?'on':''}">${esc(o)}</button>`).join('')}</div>`;
+
+const V={
+compra:()=>`${instalarH()}<div class="card"><h2>Identificação</h2><p class="mut">Data, local e fornecedor do lote</p><div class="st">
+ <div class="g2">${IN('data','Data',{t:'date'})}${IN('hora','Hora',{t:'time'})}</div>
+ <div><label>Fazenda(s) <span class="mut">· marque uma ou mais</span></label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${fzList().length?'':'<p class="mut" style="margin:0">Nenhuma fazenda cadastrada — adicione na engrenagem (Ajustes › Fazendas).</p>'}${fzList().map(f=>`<button class="chip ${fzSel().includes(f)?'on':''}" style="width:auto;padding:10px 14px" data-a="togFz" data-v="${esc(f)}"><b>${esc(f)}</b></button>`).join('')}</div></div>
+ <label>Fornecedor<input data-k="forn" list="dlF" value="${esc(S.forn)}" autocomplete="off"></label><datalist id="dlF">${cfg.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="g2">${TX('lab','Lote / tanque do lab')}${TX('resp','Responsável')}</div></div></div>
+<div class="card"><h2>Nota fiscal</h2><p class="mut">Inclui a bonificação negociada em PL</p><div class="st">
+ <div class="g2">${TX('nf.num','Nº da NF')}${IN('nf.valor','Valor (R$)')}</div>
+ <div class="g2">${IN('nf.qtd','Qtd na NF (PL)',{im:'numeric'})}${IN('bonif','Bonificação (%)')}</div></div>
+ <div class="kp"><div><b data-o="esp"></b><span>PL esperadas (NF + bonif.)</span></div><div><b data-o="milEsp"></b><span>R$/milheiro efetivo</span></div></div></div>
+<div class="card"><h2>Laboratório</h2><p class="mut">O que veio informado na saída</p><div class="g3">${IN('plgLab','PL/g')}${IN('idade','Idade (PL)',{im:'numeric'})}${IN('tfPrev','Transfish',{im:'numeric'})}</div></div>`,
+chegada:()=>`<div class="card"><h2>Viagem</h2><p class="mut">Tempo: <b data-o="viagem"></b></p><div class="st">
+ ${IN('saida','Saída do laboratório',{t:'datetime-local'})}
+ <label>Chegada na fazenda<input data-k="chegada" type="datetime-local" value="${esc(S.chegada)}"></label><button class="btn lt w" data-a="agora">Chegou agora</button>
+ ${IN('viagemH','Ou tempo de viagem (h)')}</div></div>
+<div class="card"><h2>Status de chegada</h2><p class="mut">Comportamento das PL nos transfish</p><div class="ch">${ST_CH.map((s,i)=>`<button class="chip c${i+1} ${S.stCheg==i+1?'on':''}" data-a="st" data-f="stCheg" data-v="${i+1}"><b>${s.t}</b><span>${s.d}</span></button>`).join('')}</div></div>
+<div class="card"><h2>Status de alimentação</h2><p class="mut">Trato digestivo na lupa</p><div class="ch">${ST_AL.map((s,i)=>`<button class="chip c${i+1} ${S.stAlim==i+1?'on':''}" data-a="st" data-f="stAlim" data-v="${i+1}"><b>${s.t}</b><span>${s.d}</span></button>`).join('')}</div></div>
+<div class="card"><h2>Transfish</h2><p class="mut">Recebidos <b data-o="tfRec"></b> de <b data-o="tfPrev"></b> previstos</p>
+ <div style="margin-bottom:10px">${IN('salViv','Salinidade do viveiro de destino (‰)')}</div>
+ ${S.tf.map((t,i)=>`<div class="it"><div class="ith"><input data-tfid="${i}" value="${esc(t.id)}" style="flex:1;max-width:180px;font-weight:700" aria-label="Nome do transfish" autocapitalize="characters"><button class="x" data-a="del" data-l="tf" data-i="${i}">Remover</button></div>
+  <div class="g3"><label>O₂ mg/L<input data-k="tf.${i}.o2" inputmode="decimal" value="${esc(t.o2)}"></label><label>Temp °C<input data-k="tf.${i}.t" inputmode="decimal" value="${esc(t.t)}"></label><label>Sal ‰<input data-k="tf.${i}.sal" inputmode="decimal" value="${esc(t.sal)}"></label></div>
+  <div style="margin-top:8px"><input data-k="tf.${i}.obs" value="${esc(t.obs)}" placeholder="Observação"></div></div>`).join('')}
+ <button class="btn lt w" data-a="addTf">+ Transfish</button><div data-o="al_tf"></div></div>`,
+amostras:()=>`<div class="card"><h2>Amostras de PL/g</h2><p class="mut">Escorra no puçá, pese e conte. Ligue a amostra a um transfish para ele usar a média própria.</p>
+ ${S.am.map((a,i)=>`<div class="it"><div class="ith"><b>Amostra ${i+1}</b><span class="badge" data-o="am${i}"></span></div>
+  <div class="g3"><label>Contagem<input data-k="am.${i}.n" inputmode="numeric" value="${esc(a.n)}"></label><label>Peso (g)<input data-k="am.${i}.g" inputmode="decimal" value="${esc(a.g)}"></label><label>Transfish<select data-k="am.${i}.tf">${tfOpt(a.tf,'Geral')}</select></label></div>
+  <div style="text-align:right;margin-top:6px"><button class="x" data-a="del" data-l="am" data-i="${i}">Remover</button></div></div>`).join('')}
+ <button class="btn lt w" data-a="addAm">+ Amostra</button>
+ <div class="kp"><div><b data-o="plg"></b><span>PL/g médio</span></div><div><b data-o="cv"></b><span>Coef. de variação</span></div><div><b data-o="pesoPl"></b><span>mg por PL</span></div><div><b data-o="difLab"></b><span>vs PL/g do laboratório</span></div></div>
+ <div data-o="plgTf"></div><div data-o="al_am"></div></div>`,
+estresse:()=>`<div class="card"><h2>Teste de estresse</h2><p class="mut">PL direto na água do viveiro, sem aclimatação</p><div class="st">
+ <div class="g2">${IN('es.n','PL colocadas',{im:'numeric'})}${IN('es.v','PL vivas no fim',{im:'numeric'})}</div>
+ <div class="g2">${IN('es.min','Duração (min)',{im:'numeric'})}${IN('es.sal','Salinidade (‰)')}</div>${TX('es.obs','Observação')}</div>
+ <div class="kp"><div><b data-o="surv"></b><span>Sobrevivência</span></div><div><b data-o="viaveis"></b><span>PL viáveis estimadas</span></div></div><div data-o="al_es"></div></div>`,
+povoar:()=>{const r=C();const sel=S.ui.viv;const prepList=cfg.viv.filter(v=>v.prep&&(vivNaFz(v)||S.plano.some(p=>p.viv===v.n)));const outros=cfg.viv.filter(v=>!v.prep&&vivNaFz(v)&&!S.plano.some(p=>p.viv===v.n));
+ return`${S.plano.length?`<div class="hs" style="margin:0 -12px 10px;padding-inline:12px" id="vhs">${r.plano.map(p=>`<button class="vc ${p.viv===sel?'on':''} ${p.est==='ok'?'done':''}" data-a="selViv" data-v="${esc(p.viv)}"><b>${esc(p.viv)}</b><span data-o="vc_${esc(p.viv)}"></span></button>`).join('')}</div>
+ ${(()=>{const pp=S.plano.find(x=>x.viv===sel);return`<div class="hero"><div data-o="hero"></div>${pp?`<div class="tfc" id="tfc">${S.tf.map(t=>`<button data-a="selTf" data-v="${esc(t.id)}" class="${S.ui.tf===t.id?'on':''}">${esc(t.id)}</button>`).join('')}</div>
+ <div class="gin"><input id="gIn" inputmode="decimal" placeholder="peso bruto (g)" enterkeyhint="done" aria-label="Peso bruto em gramas" autocomplete="off"><button class="btn or" data-a="lancar" id="bLanc">Lançar</button></div><div data-o="mine"></div>`:''}</div>`})()}`:''}
+ <details class="card" id="dPlano" ${(UI.plan??!S.plano.length)?'open':''}><summary class="sum">Plano de povoamento</summary>
+  <p class="mut" style="margin:6px 0 10px">Toque nos viveiros em preparação para incluir/retirar. A meta vem da área × densidade; ou digite a meta em PL.</p>
+  ${(()=>{const gs=[...new Set(prepList.map(v=>v.fz||'Sem fazenda'))];return gs.map(g=>`${gs.length>1?`<div class="mut" style="margin:4px 0">${esc(g)}</div>`:''}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${prepList.filter(v=>(v.fz||'Sem fazenda')===g).map(v=>{const on=S.plano.some(p=>p.viv===v.n);return`<button class="chip ${on?'on':''}" style="width:auto;padding:8px 12px" data-a="togViv" data-v="${esc(v.n)}"><b>${esc(v.n)}</b><span>${esc(v.a)} ha</span></button>`}).join('')}</div>`).join('')||(cfg.viv.length?'<p class="mut">Nenhum viveiro em preparação nas fazendas marcadas.</p>':'<p class="mut">Nenhum viveiro cadastrado. Cadastre em Ajustes (engrenagem) ou conecte ao Meu Pescado e toque em Atualizar viveiros.</p><button class="btn lt w" data-a="goCfg">Abrir Ajustes</button>')})()}
+  ${outros.length?`<div class="row" style="margin-bottom:10px"><select id="selOutro"><option value="">Outro viveiro…</option>${outros.map(v=>`<option value="${esc(v.n)}">${esc(v.n)} · ${esc(v.a)} ha</option>`).join('')}</select><button class="btn lt" data-a="addOutro" style="flex:none">Incluir</button></div>`:''}
+  <div class="row" style="margin-bottom:12px"><label style="flex:1.2">Densidade (PL/m²)<input data-c="dens" inputmode="decimal" value="${esc(cfg.dens)}"></label><button class="btn nv" data-a="aplDens" style="align-self:end">Aplicar</button></div>
+  <div class="hero" style="margin:0 0 12px"><div class="mut">Total da fazenda · <span data-o="nViv"></span></div>
+   <div class="g2" style="margin-top:6px"><div><div class="mut">Povoar</div><div style="font-size:26px;font-weight:800" data-o="metaTot"></div><div class="mut">PL</div></div><div><div class="mut">Pesar (bruto)</div><div style="font-size:26px;font-weight:800" data-o="metaG"></div><div class="mut">gramas · <span data-o="metaKg"></span></div></div></div>
+   <div class="bar"><i data-o="barTot" style="width:0%;background:#F2661C"></i></div>
+   <div class="st" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="mut">Já povoado</span><b data-o="feitoTot" style="flex:none"></b></div>
+   <div class="row" style="justify-content:space-between"><span class="mut" data-o="faltaLbl"></span><b data-o="faltaTot" style="flex:none"></b></div>
+   <div class="row" style="justify-content:space-between" data-o="overRow"></div>
+   <div class="row" style="justify-content:space-between;border-top:1px solid #ffffff2e;padding-top:6px"><span class="mut">Saldo total vs meta</span><b data-o="saldoTot" style="flex:none"></b></div></div></div>
+  ${S.plano.map((p,i)=>`<div class="it"><div class="ith"><b>${esc(p.viv)} <span class="mut">${esc((cfg.viv.find(v=>v.n===p.viv)||{}).a||p.area||'?')} ha</span></b><span style="text-align:right"><span class="badge" data-o="meta${i}"></span><br><span class="mut" data-o="metaG${i}"></span></span></div>
+   <div class="g2"><label>PL/m²<input data-k="plano.${i}.dens" inputmode="decimal" value="${esc(p.dens)}"></label><label>Meta PL (opcional)<input data-k="plano.${i}.meta" inputmode="numeric" value="${esc(p.meta)}" placeholder="automática"></label></div><div style="text-align:right;margin-top:8px"><button class="x" data-a="togViv" data-v="${esc(p.viv)}">Retirar do plano</button></div></div>`).join('')}
+  <div class="kp"><div><b data-o="espP"></b><span>Esperado NF + bonif.</span></div><div><b data-o="saldo"></b><span>Sobra (+) / falta (−)</span></div><div><b data-o="dPos"></b><span>PL/m² que o lote permite</span></div><div><b data-o="areaTot"></b><span>Área no plano</span></div></div>
+ </details>
+ <details class="card"><summary class="sum">Todas as pesagens <span class="mut" data-o="nPes" style="margin-left:auto;margin-right:8px"></span></summary><div data-o="todas" style="margin-top:8px"></div></details>
+ ${(S.lixo||[]).length?`<details class="card"><summary class="sum">Itens apagados <span class="mut" style="margin-left:auto;margin-right:8px">${S.lixo.length}</span></summary><div style="margin-top:8px">${S.lixo.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span style="flex:1">${x.tipo==='pes'?`Pesagem: ${esc(x.item.g)} g · ${esc(x.item.tf)} → ${esc(x.item.viv||'—')}`:x.tipo==='am'?`Amostra: ${esc(x.item.n)} PL em ${esc(x.item.g)} g`:`Transfish ${esc(x.item.id)}`}<br><span class="mut">${esc(new Date(x.quando).toLocaleString('pt-BR'))}</span></span><button class="btn lt" style="flex:none;min-height:44px" data-a="restItem" data-i="${i}">Restaurar</button></div>`).join('')}</div></details>`:''}
+ <details class="card"><summary class="sum">Desconto de água</summary><div style="margin-top:10px">${IN('agua','Água retida na pesagem (%)')}</div>
+  <p class="mut">Padrão 10%, o desconto que você já usa. Não há norma oficial única: varia com puçá, tempo de escorrimento e tamanho da PL. Calibre: pese uma porção escorrida, conte-a inteira e compare.</p></details>
+ <div data-o="al_pv"></div>`},
+resumo:()=>`<div class="card"><h2>Conciliação da compra</h2><dl class="kv" data-o="conc"></dl><div data-o="alAll"></div></div>
+ <div class="card"><h2>Lotes para o Meu Pescado</h2><p class="mut">Campos do "Novo lote" (Dados iniciais + Custo da larva)</p><div data-o="mp"></div></div>
+ <div class="card"><h2>Observações</h2><textarea data-k="obs">${esc(S.obs)}</textarea></div>
+ <div class="card"><h2>Fechamento e envio</h2><p class="mut" data-o="stTxt"></p><div class="st">
+  <button class="btn or w" data-a="finalizar">${S.status==='rascunho'?'Finalizar povoamento':'Reabrir para edição'}</button>
+  <div class="g2"><button class="btn w" data-a="copiar">Copiar resumo</button><button class="btn w" data-a="share">Compartilhar</button></div>
+  <button class="btn or w" data-a="relatorio">Relatório PDF</button>
+  <div class="g2"><button class="btn nv w" data-a="json">Pacote .json</button><button class="btn nv w" data-a="csv">Planilha .csv</button></div>
+  <button class="btn lt w" data-a="marcarEnv" ${S.status==='rascunho'?'disabled':''}>${S.status==='enviado'?'Marcado como lançado no Meu Pescado ✓':'Marcar como lançado no Meu Pescado'}</button></div></div>`,
+ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();
+ return`<div class="card"><h2>Meu Pescado</h2><p class="mut">${con?`Conectado como ${esc(m.email)} · válido até ${new Date(m.exp).toLocaleDateString('pt-BR')}`:'Conecte uma vez com seu login. A senha não fica salva, só o token de acesso.'}</p>
+  ${con?'':`<div class="st"><label>E-mail<input id="mpE" type="email" autocomplete="username" value="${esc(m.email||'')}" autocapitalize="off"></label><label>Senha<input id="mpS" type="password" autocomplete="current-password"></label><button class="btn w" data-a="login">Conectar</button></div>`}
+  ${con?`<div class="st"><button class="btn or w" data-a="atualizar">Atualizar viveiros em preparação</button><button class="btn lt w" data-a="logout">Desconectar</button></div>`:''}
+  <p class="mut" style="margin-top:10px">Lista atual: ${cfg.vivUpd?'atualizada em '+esc(new Date(cfg.vivUpd).toLocaleString('pt-BR')):'nenhuma importação ainda'}. Se a internet falhar no meio, nada é alterado.</p></div>
+ <div class="card"><h2>Viveiros</h2><p class="mut">Área em hectares, como no Meu Pescado</p>
+  ${cfg.viv.map((v,i)=>`<div class="it" style="padding:10px"><div class="g3" style="grid-template-columns:1.2fr 1fr auto;align-items:end"><label>Nome<input data-cv="${i}.n" value="${esc(v.n)}"></label><label>Área (ha)<input data-cv="${i}.a" inputmode="decimal" value="${esc(v.a)}"></label><label style="grid-column:1/-1;order:9">Fazenda<select data-cv="${i}.fz"><option value="">—</option>${fzList().map(f=>`<option value="${esc(f)}" ${v.fz===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label><button class="chip ${v.prep?'on':''}" style="width:auto;min-height:48px;padding:6px 10px" data-a="togPrep" data-i="${i}"><span>${v.prep?'Em prep.':'Ocupado'}</span></button></div></div>`).join('')}
+  <button class="btn lt w" data-a="addViv">+ Viveiro</button></div>
+ <div class="card"><h2>Padrões</h2><p class="mut">Usados em novos povoamentos e nos alertas</p><div class="st">
+  <div class="g2"><label>Água (%)<input data-c="agua" inputmode="decimal" value="${esc(cfg.agua)}"></label><label>Bonificação (%)<input data-c="bonif" inputmode="decimal" value="${esc(cfg.bonif)}"></label></div>
+  <div class="g2"><label>O₂ mínimo (mg/L)<input data-c="o2min" inputmode="decimal" value="${esc(cfg.o2min)}"></label><label>Tolerância meta (%)<input data-c="tol" inputmode="decimal" value="${esc(cfg.tol)}"></label></div>
+  <div class="g3"><label>Temp. mín<input data-c="tmin" inputmode="decimal" value="${esc(cfg.tmin)}"></label><label>Temp. máx<input data-c="tmax" inputmode="decimal" value="${esc(cfg.tmax)}"></label><label>Δ sal (‰)<input data-c="dsal" inputmode="decimal" value="${esc(cfg.dsal)}"></label></div>
+  <label>Fazendas (uma por linha)<textarea data-c="fazTxt">${esc(fzList().join('\n'))}</textarea></label>
+  <label>Fornecedores (um por linha)<textarea data-c="fornTxt">${esc(cfg.forn.join('\n'))}</textarea></label></div></div>
+ <div class="card"><h2>Versão do app</h2><p class="mut">${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><button class="btn lt w" data-a="forcar">Forçar atualização</button><p class="mut" style="margin-top:8px">Precisa de internet. Não apaga seus povoamentos.</p></div>
+ <div class="card"><h2>Backup</h2><p class="mut">Enquanto não há banco na nuvem, guarde um backup de tudo de vez em quando (inclui os excluídos).</p><button class="btn nv w" data-a="backupTudo" style="margin-bottom:10px">Backup de todos os povoamentos</button><p class="mut">Importe um pacote .json salvo antes</p><label class="btn lt w" style="display:grid;place-items:center;color:var(--navy);font-size:16px">Importar .json<input type="file" accept=".json,application/json" id="fImp" hidden></label></div>`}
+};
+
+/* ============ saídas ============ */
+function upd(){const r=C(),o={},H={};
+ o.esp=f(r.esp);o.milEsp=brl(r.milEsp);o.viagem=ok(r.viagem)?f(r.viagem,1)+' h':'—';o.tfRec=r.tfRec;o.tfPrev=ok(r.tfPrev)?r.tfPrev:'—';
+ r.am.forEach((a,i)=>o['am'+i]=ok(a.r)?f(a.r,1)+' PL/g':'—');o.plg=f(r.plg,1);o.cv=pct(r.cv);o.pesoPl=ok(r.plg)?f(1000/r.plg,2):'—';o.difLab=ok(r.difLab)?(r.difLab>0?'+':'')+pct(r.difLab):'—';
+ o.surv=pct(r.surv);o.viaveis=f(r.viaveis);
+ r.plano.forEach((p,i)=>{o['meta'+i]=ok(p.meta)?f(p.meta)+' PL':'—';o['vc_'+p.viv]=p.est==='sem'?'sem meta':p.est==='ok'?'concluído ✓':p.est==='over'?'concluído ✓ +'+f(-p.gFalta)+' g':'falta '+f(p.gFalta)+' g'});
+ r.plano.forEach((p,i)=>o['metaG'+i]=ok(p.metaG)?'≈ '+f(p.metaG)+' g':'');
+ o.nViv=r.plano.length+(r.plano.length===1?' viveiro':' viveiros');o.metaG=ok(r.plg)?f(r.metaGTot):'sem PL/g';o.metaKg=ok(r.plg)?f(r.metaGTot/1000,2)+' kg':'—';
+ o.feitoTot=f(r.feitoTot)+' PL · '+f(r.gFeitoTot)+' g';o.faltaLbl=r.pend.length?`Falta (${r.pend.length} viveiro${r.pend.length>1?'s':''})`:'Falta';o.faltaTot=r.pend.length?f(r.faltaTot)+' PL · '+(ok(r.plg)?f(r.gFaltaTot)+' g':'—'):(r.plano.length&&r.feitoTot>0?'todos concluídos ✓':'—');
+ o.saldoTot=r.metaTot>0?(r.feitoTot-r.metaTot>=0?'+':'−')+f(Math.abs(r.feitoTot-r.metaTot))+' PL ('+f(r.feitoTot/r.metaTot*100,1)+'%)':'—';o.areaTot=f(r.areaPl,2)+' ha';
+ o.metaTot=f(r.metaTot);o.espP=f(r.esp);o.saldo=ok(r.esp)&&r.metaTot>0?(r.esp>=r.metaTot?'+':'')+f(r.esp-r.metaTot):'—';o.dPos=f(r.dPos,1);o.nPes=S.pes.length;
+ o.stTxt=S.status==='rascunho'?'Rascunho — ainda em edição.':S.status==='finalizado'?'Finalizado — pronto para lançar no Meu Pescado.':'Lançado no Meu Pescado.';
+ const alH=l=>l.map(a=>`<div class="al ${a[0]}">${esc(a[1])}</div>`).join('');
+ ['tf','am','es','pv'].forEach(k=>H['al_'+k]=alH(r.al.filter(a=>a[2]===k)));
+ H.plgTf=S.tf.length>1||S.am.some(a=>a.tf)?`<div style="margin-top:10px">`+S.tf.map(t=>{const x=r.plgTf[t.id];return`<div class="mut">${esc(t.id)}: <b>${f(x.v,1)} PL/g</b> ${x.own?`(${x.n} amostra${x.n>1?'s':''} própria${x.n>1?'s':''})`:'(média geral)'}</div>`}).join('')+'</div>':'';
+ H.overRow=r.overs.length?`<span class="mut">Acima da meta (${r.overs.length})</span><b style="flex:none;color:#5fe0a5">+${f(r.overTot)} PL · ${f(r.gOverTot)} g</b>`:'';
+ H.hero=heroH(r);H.mine=mineH(r);H.todas=todasH(r);H.conc=concH(r);H.alAll=r.al.length?alH(r.al):'<div class="al k">Sem alertas.</div>';H.mp=mpH(r);
+ for(const k in o)document.querySelectorAll(`[data-o="${CSS.escape(k)}"]`).forEach(e=>e.textContent=o[k]);
+ for(const k in H)document.querySelectorAll(`[data-o="${k}"]`).forEach(e=>{if(e.contains(document.activeElement)&&document.activeElement!==document.body)return;if(e.innerHTML!==H[k])e.innerHTML=H[k]});
+ document.querySelectorAll('.vc').forEach(e=>{const p=r.plano.find(x=>x.viv===e.dataset.v);e.classList.toggle('done',!!p&&(p.est==='ok'||p.est==='over'))});
+ {const bt=document.querySelector('[data-o="barTot"]');if(bt)bt.style.width=(r.metaTot>0?Math.min(r.feitoTot/r.metaTot*100,100):0)+'%'}
+ const dot=new Set(r.al.map(a=>({tf:'chegada',ch:'chegada',am:'amostras',es:'estresse',pv:'povoar'})[a[2]]));
+ document.querySelectorAll('#nav button').forEach(b=>{const i=b.querySelector('i');if(i)i.hidden=!dot.has(b.dataset.t)});return r}
+function heroH(r){const p=r.plano.find(x=>x.viv===S.ui.viv);if(!p)return`<div class="mut">Toque num viveiro acima para começar a lançar as pesagens.</div>`;
+ if(!ok(r.plg))return`<div class="mut">${esc(p.viv)}</div><div class="big" style="font-size:26px;color:#ffb08a">Falta o PL/g</div><div class="sub">Sem amostras, as pesagens contam 0 PL. Preencha as Amostras (ou o PL/g do laboratório) — as pesagens já lançadas são recalculadas na hora.</div><button class="btn or w" style="margin-top:10px" data-a="goAm">Ir para Amostras</button>`;
+ const cor=p.est==='ok'||p.est==='over'?'#38c98b':'#F2661C';const pc=ok(p.pct)?Math.min(p.pct,100):0;
+ const head=p.est==='sem'?`<div class="big" style="font-size:24px">Defina a densidade no plano</div>`:p.est==='ok'?`<div class="big" style="color:#5fe0a5">Concluído ✓</div><div class="sub">${f(p.feito)} PL · ${pct(p.pct)} da meta</div>`:
+  p.est==='over'?`<div class="mut">${esc(p.viv)}</div><div class="big" style="color:#5fe0a5">Concluído ✓</div><div class="sub">Passou ${f(-p.falta)} PL (${f(-p.gFalta)} g) · ${pct(p.pct)} da meta</div>`:
+  `<div class="mut">Falta pesar para ${esc(p.viv)} · ${esc(p.tfA||'')}${r.plgFonte==='lab'?' · PL/g do lab (provisório)':''}</div><div class="big">${f(p.gFalta)} g</div><div class="sub">${f(p.falta)} PL · PL/g ${f(p.plgU,1)} · −${f(r.ag,0)}% água</div>`;
+ return`${head}<div class="bar"><i style="width:${pc}%;background:${cor}"></i></div><div class="mut">${f(p.feito)} de ${f(p.meta)} PL · ${f(p.dReal,1)} PL/m²${ok(num(p.dens))?' (meta '+esc(p.dens)+')':''}</div>`}
+function mineH(r){const mine=r.pes.map((x,i)=>({...x,i})).filter(x=>x.viv===S.ui.viv);if(!mine.length)return'';
+ return`<div style="margin-top:12px">${mine.slice().reverse().map(x=>`<div class="pl"><span>${f(x.g)} g do ${esc(x.tf)} → <b>${f(x.pls)} PL</b></span><button class="x" data-a="del" data-l="pes" data-i="${x.i}">Apagar</button></div>`).join('')}</div>`}
+function todasH(r){if(!r.pes.length)return'<p class="mut">Nenhuma pesagem ainda.</p>';
+ return r.pes.map((p,i)=>`<div class="it" style="padding:10px"><div class="g3" style="grid-template-columns:1fr 1fr 1fr;align-items:end"><label>Viveiro<select data-k="pes.${i}.viv"><option value="">—</option>${cfg.viv.map(v=>`<option value="${esc(v.n)}" ${p.viv===v.n?'selected':''}>${esc(v.n)}</option>`).join('')}</select></label><label>Transfish<select data-k="pes.${i}.tf">${tfOpt(p.tf)}</select></label><label>Bruto (g)<input data-k="pes.${i}.g" inputmode="decimal" value="${esc(S.pes[i].g)}"></label></div>
+ <div class="row" style="margin-top:6px;justify-content:space-between"><span class="mut">${f(p.pls)} PL</span><button class="x" data-a="del" data-l="pes" data-i="${i}" style="flex:none">Apagar</button></div></div>`).join('')+Object.entries(r.tfPes).map(([k,v])=>`<div class="mut">${esc(k)}: ${f(v.g)} g → <b>${f(v.pls)} PL</b></div>`).join('')}
+function concH(r){const L=[['NF',S.nf.num||'—'],['Fornecedor',S.forn||'—'],['Qtd na NF',f(r.nfQ)],['Bonificação',pct(r.bo,0)],['Esperado',f(r.esp)],['Recebido (contado)',f(r.tot)],
+ ['Dif. vs esperado',ok(r.difEspP)?`${f(r.difEsp)} (${r.difEspP>0?'+':''}${pct(r.difEspP)})`:'—'],['Recebido vs NF',ok(r.difNfP)?(r.difNfP>0?'+':'')+pct(r.difNfP):'—'],['Valor da NF',brl(r.nfV)],
+ ['R$/milheiro NF',brl(r.milNf)],['R$/milheiro esperado',brl(r.milEsp)],['R$/milheiro real',brl(r.milRec)],['PL/g lab × medido',`${f(r.plgLab,1)} × ${f(r.plg,1)}`],
+ ['Estresse',pct(r.surv)],['Chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Transfish',`${r.tfRec} / ${ok(r.tfPrev)?r.tfPrev:'—'}`],['Peso bruto total',f(r.totG)+' g']];
+ return L.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}
+const nomeLote=n=>[(S.prefixo||'').trim(),n.trim(),dBR(S.data)].filter(Boolean).join(' ');
+function mpH(r){if(!r.viv.length)return'<p class="mut">Lance as pesagens para gerar os lotes.</p>';
+ return r.viv.map(v=>{const plg=v.pls/v.liq,c=ok(r.nfV)&&r.tot>0?r.nfV*v.pls/r.tot:NaN;
+  const L=[['Nome do lote',nomeLote(v.n)],['Povoamento',dBR(S.data)],['PL/g',f(plg,1)],['População',f(Math.round(v.pls))],['Peso (g)',f(v.pls/plg,1)],['Fase','PL'],['Idade inicial',S.idade||'—'],['Teste de estresse',ok(r.surv)?f(r.surv,1)+'%':'—'],['Custo da larva',brl(c)],['Fornecedor',S.forn||'—']];
+  return`<div class="it"><div class="ith"><b>${esc(v.n)}</b><span class="badge">${f(v.pls)} PL</span></div><dl class="kv">${L.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><p class="mut" style="margin:8px 0 0">${esc(obsLote(v,r))}</p></div>`}).join('')}
+const obsLote=(v,r)=>`NF ${S.nf.num||'—'}; ${v.partes.map(p=>f(p.g)+' g '+p.tf).join(' + ')} (−${f(r.ag,0)}% água); chegada ${S.stCheg?ST_CH[S.stCheg-1].t:'—'}; alim. ${S.stAlim?ST_AL[S.stAlim-1].t:'—'}; viagem ${ok(r.viagem)?f(r.viagem,1)+' h':'—'}`;
+function textoResumo(){const r=C();let t=`*Povoamento ${dBR(S.data)} ${S.hora||''}*\n${S.fazenda||''} · ${S.forn||''} · NF ${S.nf.num||'—'}\n\nPL/g: ${f(r.plg,1)} (${r.nAm} amostras, CV ${pct(r.cv)}) · lab ${f(r.plgLab,1)}\nEstresse: ${pct(r.surv)} · Chegada: ${S.stCheg?ST_CH[S.stCheg-1].t:'—'} · Alim.: ${S.stAlim?ST_AL[S.stAlim-1].t:'—'} · Viagem: ${ok(r.viagem)?f(r.viagem,1)+' h':'—'}\n`;
+ t+=S.tf.map(x=>`${x.id}: O₂ ${x.o2||'—'} · ${x.t||'—'} °C · ${x.sal||'—'} ‰`).join('\n')+'\n\n';
+ r.viv.forEach(v=>{const p=r.plano.find(x=>x.viv===v.n);t+=`*${v.n.trim()}*: ${f(v.pls)} PL${p&&ok(p.meta)?` (meta ${f(p.meta)} · ${pct(p.pct)})`:''} — ${v.partes.map(x=>f(x.g)+' g '+x.tf).join(' + ')} = ${f(v.g)} g\n`});
+ t+=`\nRecebido ${f(r.tot)} · Esperado ${f(r.esp)} · Dif. ${pct(r.difEspP)}\nR$/milheiro real ${brl(r.milRec)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
+function pacote(){const r=C();return{app:'povoamento-offline',versao:3,exportado:new Date().toISOString(),povoamento:S,
+ lotes:r.viv.map(v=>({tanque:v.n,nomeLote:nomeLote(v.n),data:S.data,plg:+(v.pls/v.liq).toFixed(2),populacao:Math.round(v.pls),pesoG:+(v.pls/(v.pls/v.liq)).toFixed(1),fase:'PL',idade:S.idade,testeEstresse:ok(r.surv)?+r.surv.toFixed(1):null,custo:ok(r.nfV)&&r.tot?+(r.nfV*v.pls/r.tot).toFixed(2):null,fornecedor:S.forn,observacoes:obsLote(v,r)})),
+ conciliacao:{nf:S.nf.num,qtdNF:r.nfQ,esperado:r.esp,recebido:Math.round(r.tot),milheiroReal:r.milRec}}}
+
+/* ============ render/eventos ============ */
+function cab(){$('#ttl').innerHTML=esc('Povoamento '+dBR(S.data))+`<span class="pill ${S.status==='finalizado'?'fin':S.status==='enviado'?'env':''}">${S.status==='rascunho'?'rascunho':S.status==='finalizado'?'finalizado':'lançado'}</span>`;
+ $('#sub').textContent=[S.fazenda,S.forn,S.nf.num?'NF '+S.nf.num:''].filter(Boolean).join(' · ')||'salva no aparelho';$('#net').className=navigator.onLine?'':'off'}
+function render(){$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}"><i hidden></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>${t[1]}</button>`).join('');
+ $('#app').innerHTML=V[tab]();upd();cab();const v=document.querySelector('.vc.on');if(v)v.scrollIntoView({inline:'center',block:'nearest'})}
+function ir(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
+addEventListener('online',cab);addEventListener('offline',cab);
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)});
+$('#bCfg').onclick=()=>ir(tab==='ajustes'?'compra':'ajustes');
+const A=$('#app');
+A.addEventListener('toggle',e=>{if(e.target.id==='dPlano')UI.plan=e.target.open},true);
+A.addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.k){setp(el.dataset.k,el.value);salvar();upd()}
+ else if(el.dataset.c){if(el.dataset.c==='fazTxt')cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(el.dataset.c==='fornTxt')cfg.forn=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else{const n=num(el.value);if(ok(n))cfg[el.dataset.c]=n;else if(el.dataset.c==='dens')cfg.dens=''}salvar();upd()}
+ else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;salvar()}}});
+
+A.addEventListener('change',e=>{const el=e.target;
+ if(el.dataset.tfid!=null){const i=+el.dataset.tfid,o=S.tf[i].id;let n=el.value.trim();if(!n||S.tf.some((t,j)=>j!==i&&t.id===n)){if(n)toast('Já existe um transfish '+n);el.value=o;return}
+  if(n!==o){S.tf[i].id=n;S.am.forEach(a=>{if(a.tf===o)a.tf=n});S.pes.forEach(p=>{if(p.tf===o)p.tf=n});if(S.ui.tf===o)S.ui.tf=n;salvarJa();upd()}}
+ if(el.dataset.k&&/^pes\./.test(el.dataset.k)){salvar();upd()}
+ if(el.dataset.cv&&el.dataset.cv.endsWith('.n')){const i=+el.dataset.cv.split('.')[0],o=cfg.viv[i].n,n=el.value.trim();if(!n||cfg.viv.some((v,j)=>j!==i&&v.n.trim()===n)){el.value=o;return toast('Nome inválido ou repetido')}
+  if(n!==o){cfg.viv[i].n=n;lista.forEach(q=>{q.plano.forEach(p=>{if(p.viv===o)p.viv=n});q.pes.forEach(p=>{if(p.viv===o)p.viv=n});if(q.ui&&q.ui.viv===o)q.ui.viv=n});salvarJa()}}
+ if(el.id==='fImp'&&el.files[0]){const rd=new FileReader();rd.onload=()=>{let arr;try{let d=JSON.parse(rd.result);if(d&&d.povoamento)d=d.povoamento;else if(d&&Array.isArray(d.povoamentos))d=d.povoamentos;arr=(Array.isArray(d)?d:[d]).filter(p=>p&&typeof p==='object'&&p.id&&p.nf).map(p=>norm(JSON.parse(JSON.stringify(p))));const t0=S;try{arr.forEach(p=>{S=p;C()})}finally{S=t0}if(!arr.length)throw 0}catch(err){el.value='';return toast('Arquivo inválido — nada foi importado')}
+  arr.forEach(p=>{const i=lista.findIndex(x=>x.id===p.id);if(i<0)lista.unshift(p);else if((lista[i].alt||'')>(p.alt||'')){p.id='p'+Date.now()+Math.floor(Math.random()*1e4);lista.unshift(p);toast('Já havia versão mais nova — importado como cópia',4000)}else lista[i]=p});carregar(arr[0].id);salvarJa();el.value='';ir('resumo');toast('Importado: '+arr.length)};rd.readAsText(el.files[0])}});
+A.addEventListener('keydown',e=>{if(e.target.id==='gIn'&&e.key==='Enter'){e.preventDefault();lancar()}});
+let tL=0;function lancar(){const gi=$('#gIn');const g=num(gi.value);if(!(g>0))return toast('Digite o peso bruto em gramas');if(!S.ui.viv)return toast('Escolha o viveiro');
+ S.pes.push({tf:S.ui.tf||S.tf[0].id,viv:S.ui.viv,g:String(gi.value).trim()});gi.value='';salvarJa();const r=upd();const p=r.plano.find(x=>x.viv===S.ui.viv);
+ const ul=r.pes[r.pes.length-1];if(!ok(ul.pls))return toast('Peso salvo, mas SEM PL/g — preencha as Amostras',4000);
+ toast(`+${f(ul.pls)} PL no ${S.ui.viv.trim()}`+(p&&p.est==='ok'?' — meta atingida ✓':p&&p.est==='over'?` — concluído ✓ (+${f(-p.falta)} PL acima)`:''));gi.focus()}
+A.addEventListener('pointerdown',e=>{if(e.target.closest('#bLanc,.tfc button'))e.preventDefault()});
+A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ const re=()=>{salvar();render()};
+ if(a==='togFz'){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ');return re()}
+ if(a==='seg'){setp(b.dataset.p,get(b.dataset.p)===v?'':v);return re()}
+ if(a==='st'){S[b.dataset.f]=S[b.dataset.f]===v?'':v;return re()}
+ if(a==='agora'){S.chegada=agoraDT();return re()}
+ if(a==='addTf'){let n=S.tf.length+1;while(S.tf.some(t=>t.id==='T'+n))n++;S.tf.push({id:'T'+n,o2:'',t:'',sal:'',obs:''});return re()}
+ if(a==='addAm'){S.am.push({tf:'',n:'',g:''});return re()}
+ if(a==='del'){const l=b.dataset.l,i=+b.dataset.i;if(l==='tf'){if(S.tf.length===1)return toast('Precisa de ao menos um transfish');const id=S.tf[i].id;if(S.pes.some(p=>p.tf===id))return toast(`${id} tem pesagens — apague-as antes`)}
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent=l==='pes'?'Apagar':'Remover'}},3000);return}
+  const it=S[l].splice(i,1)[0];(S.lixo=S.lixo||[]).push({tipo:l,item:it,quando:new Date().toISOString()});toast('Apagado — dá para restaurar em Povoar › Itens apagados');if(l==='tf'&&!S.tf.some(t=>t.id===S.ui.tf))S.ui.tf=S.tf[0].id;return re()}
+ if(a==='togViv'){const i=S.plano.findIndex(p=>p.viv===v);if(i>=0){if(S.pes.some(p=>p.viv===v))return toast('Este viveiro já tem pesagens');S.plano.splice(i,1);if(S.ui.viv===v)S.ui.viv=''}else{S.plano.push({viv:v,dens:nstr(cfg.dens),meta:''});if(!S.ui.viv)S.ui.viv=v}
+  S.plano.sort((x,y)=>x.viv.localeCompare(y.viv,'pt',{numeric:true}));return re()}
+ if(a==='addOutro'){const s=$('#selOutro').value;if(!s)return;S.plano.push({viv:s,dens:nstr(cfg.dens),meta:''});if(!S.ui.viv)S.ui.viv=s;return re()}
+ if(a==='aplDens'){if(!(num(cfg.dens)>0))return toast('Digite a densidade');S.plano.forEach(p=>{p.dens=nstr(cfg.dens);p.meta=''});toast('Densidade aplicada');return re()}
+ if(a==='selViv'){S.ui.viv=v;const last=[...S.pes].reverse().find(p=>p.viv===v);if(last)S.ui.tf=last.tf;return re()}
+ if(a==='selTf'){S.ui.tf=v;salvar();upd();document.querySelectorAll('.tfc button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));b.scrollIntoView({inline:'nearest',block:'nearest'});return}
+ if(a==='lancar')return lancar();
+ if(a==='relatorio')return imprimir();
+ if(a==='goAm')return ir('amostras');
+ if(a==='goCfg')return ir('ajustes');
+ if(a==='restItem'){const x=S.lixo.splice(+b.dataset.i,1)[0];if(x){if(x.tipo==='tf'&&S.tf.some(t=>t.id===x.item.id))x.item.id=x.item.id+'b';S[x.tipo].push(x.item);toast('Restaurado')}return re()}
+ if(a==='backupTudo'){salvarJa();const txt=JSON.stringify({app:'povoamento-offline',tipo:'backup-completo',exportado:new Date().toISOString(),povoamentos:lista},null,1);const nome=`backup_povoamentos_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
+ if(a==='instOk'){ls.set('mp_inst_ok',1);return render()}
+ if(a==='instalar'){if(instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;render()})}return}
+ if(a==='finalizar'){S.status=S.status==='rascunho'?'finalizado':'rascunho';salvarJa();if(S.status==='finalizado')toast('Finalizado. Envie o pacote quando tiver internet.');return render()}
+ if(a==='marcarEnv'){S.status=S.status==='enviado'?'finalizado':'enviado';return re()}
+ if(a==='copiar'){const t=textoResumo();try{await navigator.clipboard.writeText(t);toast('Resumo copiado')}catch(err){mostra('<pre>'+esc(t)+'</pre>')}return}
+ if(a==='share'){const t=textoResumo();if(navigator.share){try{await navigator.share({title:'Povoamento '+dBR(S.data),text:t})}catch(err){}}else mostra('<pre>'+esc(t)+'</pre>');return}
+ if(a==='json'){salvarJa();const nome=`povoamento_${S.data}_NF${(S.nf.num||'sem').replace(/[^\w-]/g,'')}.json`,txt=JSON.stringify(pacote(),null,1);
+  if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
+ if(a==='csv'){const r=C();const L=[['data','viveiro','transfish','peso_bruto_g','agua_pct','peso_liq_g','pl_g','pl_estimadas']];r.pes.forEach(p=>L.push([S.data,p.viv,p.tf,p.g,r.ag,p.liq,p.plg,Math.round(p.pls)]));
+  const nome=`povoamento_${S.data}.csv`,txt='﻿'+L.map(l=>l.map(x=>typeof x==='number'?(ok(x)?String(+x.toFixed(3)).replace('.',','):''):'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  if(await compartilhar(nome,txt,'text/csv'))return;baixar(nome,txt,'text/csv');return}
+ if(a==='login'){if(b.disabled)return;b.disabled=true;try{await login()}finally{b.disabled=false}return}
+ if(a==='logout'){cfg.mp={email:cfg.mp.email};return re()}
+ if(a==='atualizar')return atualizarViv(b);
+ if(a==='forcar'){if(!navigator.onLine)return toast('Sem internet agora');salvarJa();b.disabled=true;b.textContent='Atualizando…';try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(err){}location.replace(location.pathname+'?v='+Date.now()+'#ajustes');return}
+ if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;return re()}
+ if(a==='addViv'){cfg.viv.push({n:'Novo',fz:'',a:'',prep:true});return re()}
+});
+async function compartilhar(nome,txt,tipo){try{const file=new File([txt],nome,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nome});return true}}catch(err){if(err&&err.name==='AbortError')return true}return false}
+
+function relatorioH(){const r=C(),e=esc,dt=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+ const kv=L=>`<div class="kv">${L.map(x=>`<div><span>${e(x[0])}</span><b>${e(x[1])}</b></div>`).join('')}</div>`;
+ const viv=r.viv.map(v=>{const p=r.plano.find(x=>x.viv===v.n)||{};const a=area(v.n);return{n:v.n,a,dens:p.dens,meta:p.meta,pls:v.pls,pct:p.meta>0?v.pls/p.meta*100:NaN,dr:a>0?v.pls/(a*1e4):NaN,g:v.g,liq:v.liq,plg:v.pls/v.liq,comp:v.partes.map(x=>f(x.g)+' g '+x.tf).join(' + ')}});
+ const T=viv.reduce((s,v)=>({a:s.a+(ok(v.a)?v.a:0),meta:s.meta+(ok(v.meta)?v.meta:0),pls:s.pls+v.pls,g:s.g+v.g,liq:s.liq+v.liq}),{a:0,meta:0,pls:0,g:0,liq:0});
+ const pend=r.plano.filter(p=>!r.viv.some(v=>v.n===p.viv));
+ return`<div class="rh"><div><svg class="rlogo" role="img" aria-label="Meu Pescado" viewBox="0 0 284 41" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clipR)"><path d="M19.9298 26.7059C20.1906 25.8738 20.1149 25.131 19.7582 24.3376C18.9396 22.5154 17.0728 20.1707 15.9732 18.404C13.0758 13.7508 10.2474 9.02027 7.26587 4.40663L7.17249 4.05749C10.9137 4.02384 15.8958 3.71004 18.3171 7.15849C20.5154 10.2881 22.3721 13.9216 24.4661 17.1412C24.8261 17.9977 24.7445 18.8928 24.3609 19.7248L19.9298 26.7067V26.7059Z" fill="#FF6E01"/><path d="M19.9298 26.7057C19.5781 27.8263 17.8585 30.192 16.8868 30.8818C14.0096 32.9253 10.4265 32.4719 7.09082 32.508L15.9732 18.4038C17.0736 20.1705 18.9404 22.516 19.7581 24.3374C20.114 25.1308 20.1906 25.8728 19.9298 26.7057Z" fill="#0A2340"/><path d="M34.06 28.9619C34.5859 27.6327 34.3839 26.523 33.721 25.3099C32.4128 22.9148 30.6545 20.6214 29.2151 18.3221C29.1612 18.2355 29.1292 18.0403 29.0375 17.8948C25.4612 12.1824 21.847 6.49192 18.3145 0.752634C21.2859 0.846858 24.2565 0.43715 27.1497 1.24226C29.1133 1.78826 30.8976 2.76921 32.0923 4.44926C34.808 8.2662 37.0281 12.7284 39.6891 16.6135C40.1569 17.5995 40.2107 18.7335 39.8077 19.7481C37.9948 22.876 36.0102 25.9156 34.06 28.9628V28.9619ZM35.7712 16.5689C35.7712 15.5854 34.972 14.7879 33.9869 14.7879C33.0017 14.7879 32.2025 15.5854 32.2025 16.5689C32.2025 17.5524 33.0017 18.3499 33.9869 18.3499C34.972 18.3499 35.7712 17.5524 35.7712 16.5689Z" fill="#FF6E01"/><path d="M34.0601 28.9621C33.7875 29.6502 32.767 31.1806 32.3135 31.8527C31.362 33.2636 30.3449 34.0805 28.7852 34.7788C25.4251 36.2838 21.9009 35.8388 18.3153 35.8926L29.2159 18.3223C30.6554 20.6215 32.4137 22.9149 33.7219 25.31C34.384 26.5232 34.5867 27.6328 34.0609 28.9621H34.0601Z" fill="#0A2340"/><path d="M33.9869 18.3501C34.9724 18.3501 35.7713 17.5527 35.7713 16.5691C35.7713 15.5855 34.9724 14.7881 33.9869 14.7881C33.0014 14.7881 32.2025 15.5855 32.2025 16.5691C32.2025 17.5527 33.0014 18.3501 33.9869 18.3501Z" fill="#0A2340"/><path d="M9.02914 23.8042C9.16122 23.2927 9.12589 22.9023 8.92734 22.4144C8.46379 21.2752 7.06893 19.4555 6.36477 18.3232C4.44495 15.2348 2.52091 12.1456 0.567438 9.07737L0.469849 8.81152H4.063C5.05825 8.81152 6.94695 9.67637 7.61661 10.4226L12.0544 17.518C12.2521 18.0733 12.2227 18.6176 12.0056 19.1577C11.5867 20.1992 10.1396 22.1847 9.46577 23.2321C9.34042 23.4264 9.21506 23.6654 9.0283 23.8033L9.02914 23.8042Z" fill="#FF6E01"/><path d="M9.02921 23.8039C8.83824 24.5425 7.69913 26.194 7.08415 26.6584C5.2148 28.0701 2.59671 27.8227 0.38916 27.8337L6.36401 18.3237C7.06817 19.4561 8.46303 21.2758 8.92658 22.4149C9.12512 22.9029 9.16046 23.2924 9.02837 23.8047L9.02921 23.8039Z" fill="#0A2340"/><path d="M133.459 40.7299C131.716 40.4152 130.988 39.4848 131.118 37.7088C132.451 32.0032 133.391 26.1865 134.789 20.4977C136.539 13.3787 140.953 7.65621 149.138 9.07883C161.822 11.2839 158.714 29.0401 149.443 32.8688C145.733 34.4008 140.694 34.2444 138.582 30.3357C138.465 30.1195 138.452 29.8023 138.223 29.6871L135.961 40.7299H133.459ZM146.523 13.5915C141.445 13.8464 139.602 20.194 139.915 24.4114C140.302 29.6349 146.505 30.3525 149.525 26.7434C152.654 23.0014 153.476 13.2424 146.523 13.5915Z" fill="#0A2340"/><path d="M72.4153 13.1643L73.8237 11.3875C76.3989 8.90656 80.0172 8.0577 83.4766 9.01424C87.5863 10.1508 88.7313 13.7154 88.4823 17.6375C87.6368 22.7904 86.3505 27.865 85.3258 32.9843C82.4536 33.0533 79.9062 33.1988 80.4303 29.5081C80.92 26.0579 82.2273 22.4572 82.6581 18.997C83.0316 15.9928 82.7464 13.309 78.9968 13.569C76.3114 13.7549 74.9072 15.631 74.1703 18.0203L70.8859 32.9574C68.0137 33.0566 65.6177 33.2426 66.141 29.5905C66.6676 25.9116 68.0162 22.0955 68.5185 18.4224C68.9316 15.3971 67.9237 13.2653 64.5451 13.569C61.6695 13.8281 60.3167 16.3713 59.6976 18.8859L56.6597 32.9818C54.018 33.0558 51.4209 33.1845 51.7549 29.7378C53.6874 23.0646 53.4013 13.2998 60.5725 9.76468C64.6208 7.76913 70.9877 8.11911 72.417 13.1635L72.4153 13.1643Z" fill="#FF6E01"/><path d="M254.146 10.7752C254.447 11.0789 254.727 11.4928 254.966 11.8504L255.627 13.3251L258.219 1.08269C259.366 1.10877 260.578 0.91359 261.658 1.38219C263.207 2.05606 263.084 3.86063 262.869 5.27989C261.613 10.612 260.742 16.0484 259.449 21.3704C258.148 26.7202 255.849 31.8579 249.993 33.2915C245.341 34.4306 240.642 33.2806 237.992 29.1162C234.313 23.334 237.64 13.4892 243.462 10.2485C246.535 8.53905 251.487 8.09485 254.147 10.7744L254.146 10.7752ZM248.748 13.5111C241.758 14.1092 239.438 28.3228 246.553 29.0329C252.762 29.6529 254.533 22.7089 254.083 17.8092C253.819 14.9371 251.573 13.2688 248.748 13.5111Z" fill="#0A2340"/><path d="M94.458 23.3204V24.7313C94.458 25.0568 94.7803 26.026 94.9292 26.3566C96.6774 30.2493 103.589 29.1707 106.653 27.5538C106.887 27.4293 107.483 26.9792 107.66 26.9464C107.879 26.9052 107.777 27.3165 107.76 27.4495C107.172 31.7409 104.153 33.113 100.151 33.4756C83.1057 35.0194 86.9832 9.38191 101.686 8.57175C105.835 8.34292 110.756 10.7196 111.095 15.2979C111.434 19.8762 109.044 21.8397 104.89 22.7315C101.481 23.4634 97.9284 23.3019 94.4589 23.3213L94.458 23.3204ZM94.9426 19.3706C97.4143 19.3369 99.9508 19.4867 102.401 19.1173C104.223 18.8422 105.998 18.128 105.833 15.9549C105.625 13.2174 102.492 12.8615 100.337 13.3494C97.4707 13.9981 95.3044 16.4757 94.9426 19.3706Z" fill="#FF6E01"/><path d="M129.513 9.22512C130.916 9.24363 133.363 8.95759 134.169 10.3987C134.738 11.415 134.44 12.3581 134.241 13.4215C133.603 16.8396 132.809 20.8038 131.901 24.1437C130.169 30.5148 126.09 33.9321 119.284 33.5603C112.061 33.1657 110.25 28.0986 111.44 21.693C112.21 17.5421 113.283 13.4333 114.118 9.29495C114.224 9.16959 115.845 9.19483 116.141 9.2125C118.596 9.35384 119.415 10.1211 119.073 12.629C118.601 16.0867 117.331 19.684 116.848 23.1434C116.333 26.8308 117.357 29.0072 121.39 28.7254C124.295 28.5226 125.64 26.2259 126.374 23.7054L129.513 9.2268V9.22512Z" fill="#FF6E01"/><path d="M283.889 17.1141C283.955 17.9512 283.934 19.1677 283.889 20.0157C283.458 28.0778 276.923 35.1707 268.383 33.5193C257.435 31.4018 258.958 16.6691 266.26 11.3252C272.393 6.83775 283.207 8.46733 283.889 17.1141ZM272.972 13.5109C268.017 13.9206 265.91 20.0738 266.202 24.3307C266.589 29.9463 273.066 30.436 276.09 26.3759C278.928 22.5665 280.154 12.9161 272.972 13.5109Z" fill="#0A2340"/><path d="M163.254 23.4818V24.7311C163.254 25.4933 163.811 26.8755 164.305 27.4695C166.346 29.9227 171.833 29.3128 174.475 28.1938C174.928 28.002 176.263 27.1515 176.536 27.1069C176.676 27.0842 176.662 27.0985 176.642 27.2121C176.406 28.5388 176.287 29.6762 175.48 30.8094C174.078 32.7763 170.93 33.5966 168.627 33.7211C152.21 34.6095 156.047 11.3007 168.728 8.99643C173.159 8.19132 179.379 10.0119 179.878 15.2296C180.766 24.5191 169.397 23.3127 163.254 23.4818ZM163.658 19.5311C165.633 19.4991 167.621 19.6093 169.591 19.4503C171.309 19.3115 174.411 19.0339 174.638 16.8305C174.927 14.0215 172.379 13.0557 170.007 13.3358C166.611 13.7371 164.267 16.2425 163.658 19.5311Z" fill="#0A2340"/><path d="M197.894 15.7435C197.79 15.8352 197.395 15.3498 197.286 15.2623C195.039 13.4628 190.079 12.8032 187.533 14.1459C186.423 14.7306 185.558 16.308 186.393 17.4311C187.229 18.5543 191.327 19.372 192.781 20.0821C199.221 23.2226 196.553 30.7345 190.809 32.8915C187.869 33.9962 182.958 34.2342 180.266 32.4128C178.05 30.9128 178.446 29.0098 179 26.7055C179.131 26.5835 179.656 27.1876 179.814 27.3037C182.02 28.9333 186.807 29.8225 189.31 28.6556C190.84 27.9431 191.566 25.5446 190.136 24.4155C187.404 22.2593 180.976 22.7245 180.536 17.7979C179.854 10.1935 190.25 6.98568 196.011 9.68538C198.858 11.0197 198.589 13.0665 197.894 15.7444V15.7435Z" fill="#0A2340"/><path d="M231.239 18.5613C231.884 16.0416 231.774 14.0309 228.835 13.5127C225.732 12.965 222.715 13.649 220.155 15.4367C219.975 15.5621 219.017 16.4404 218.889 16.3083C219.092 14.0158 219.552 12.2709 221.446 10.8416C225.74 7.60178 234.762 7.83566 236.531 13.8105C237.362 16.6179 236.015 21.8347 235.305 24.7574C234.455 28.2588 233.157 31.3136 229.625 32.7892C223.782 35.2298 213.879 33.2258 215.924 24.9971C217.451 18.8532 226.118 18.3863 231.239 18.5621V18.5613ZM230.354 22.5145C227.673 22.528 222.538 22.024 221.469 25.2924C220.361 28.6753 223.526 29.6655 226.252 29.1809C228.477 28.7855 229.34 27.3149 229.844 25.2706C229.924 24.9483 230.453 22.6146 230.354 22.5145Z" fill="#0A2340"/><path d="M217.595 16.0659C217.404 16.1946 216.919 15.4063 216.709 15.2187C214.954 13.6497 211.605 13.5513 209.441 14.1722C206.159 15.1144 204.2 18.0968 203.731 21.3677C202.731 28.3227 208.709 30.3502 214.207 27.5537C214.395 27.4587 215.177 26.8799 215.336 27.0288C214.93 29.5123 214.297 31.3328 211.999 32.604C205.685 36.0945 198.209 31.3622 197.811 24.3324C197.329 15.8489 203.993 8.19816 212.791 8.89475C215.154 9.08151 218.254 10.6396 218.166 13.3687C218.158 13.6379 217.71 15.9893 217.596 16.0667L217.595 16.0659Z" fill="#0A2340"/></g><defs><clipPath id="clipR"><rect width="283.542" height="40" fill="white" transform="translate(0.38916 0.72998)"/></clipPath></defs></svg><h1><span style="display:inline-block;margin-right:.3em">Relatório</span><span style="display:inline-block;margin-right:.3em">de</span><span style="display:inline-block">povoamento</span></h1><div class="rs">${e(S.fazenda||'Fazenda —')} · ${e(dBR(S.data))} ${e(S.hora||'')} · NF ${e(S.nf.num||'—')} · ${e(S.forn||'—')}</div></div><div class="rs" style="text-align:right">Status: <b>${e(S.status)}</b><br>Responsável: ${e(S.resp||'—')}</div></div>
+ <section><div class="kpis"><div><b>${f(r.tot)}</b><span>PL povoadas (contadas)</span></div><div><b>${f(r.viv.length)}</b><span>viveiros · ${f(T.a,2)} ha</span></div><div><b>${f(r.plg,1)}</b><span>PL/g médio (${r.nAm} amostras)</span></div><div><b>${pct(r.surv)}</b><span>teste de estresse</span></div>
+ <div><b>${f(r.esp)}</b><span>esperado (NF + ${f(r.bo,0)}%)</span></div><div><b>${ok(r.difEspP)?(r.difEspP>0?'+':'')+pct(r.difEspP):'—'}</b><span>recebido vs esperado</span></div><div><b>${f(r.totG)} g</b><span>peso bruto distribuído</span></div><div><b>${brl(r.milRec)}</b><span>R$/milheiro real</span></div></div></section>
+ <section><h2>Compra e nota fiscal</h2>${kv([['NF',S.nf.num||'—'],['Valor da NF',brl(r.nfV)],['Qtd na NF',f(r.nfQ)+' PL'],['Bonificação',pct(r.bo,0)],['Esperado',f(r.esp)+' PL'],['Recebido',f(r.tot)+' PL'],['Dif. vs esperado',ok(r.difEsp)?f(r.difEsp)+' PL':'—'],['Recebido vs NF',ok(r.difNfP)?(r.difNfP>0?'+':'')+pct(r.difNfP):'—'],['R$/milheiro NF',brl(r.milNf)],['R$/milheiro esperado',brl(r.milEsp)],['R$/milheiro real',brl(r.milRec)],['Fornecedor',S.forn||'—'],['Lote/tanque do lab',S.lab||'—'],['PL/g do laboratório',ok(r.plgLab)&&r.plgLab>0?f(r.plgLab,1):'—'],['Idade',S.idade?'PL '+S.idade:'—']])}</section>
+ <section><h2>Chegada e transporte</h2>${kv([['Saída do lab',dt(S.saida)],['Chegada',dt(S.chegada)],['Tempo de viagem',ok(r.viagem)?f(r.viagem,1)+' h':'—'],['Status de chegada',S.stCheg?ST_CH[S.stCheg-1].t:'—'],['Alimentação',S.stAlim?ST_AL[S.stAlim-1].t:'—'],['Sal. viveiro destino',S.salViv?S.salViv+' ‰':'—']])}
+ <table style="margin-top:5px"><thead><tr><th>Transfish</th><th class="n">O₂ (mg/L)</th><th class="n">Temp (°C)</th><th class="n">Sal (‰)</th><th class="n">Peso bruto (g)</th><th class="n">PL estimadas</th><th>Obs.</th></tr></thead><tbody>
+ ${S.tf.map(t=>{const x=r.tfPes[t.id]||{g:0,pls:0};return`<tr><td><b>${e(t.id)}</b></td><td class="n">${e(t.o2||'—')}</td><td class="n">${e(t.t||'—')}</td><td class="n">${e(t.sal||'—')}</td><td class="n">${f(x.g)}</td><td class="n">${f(x.pls)}</td><td>${e(t.obs||'')}</td></tr>`}).join('')}
+ <tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${f(r.totG)}</td><td class="n">${f(r.tot)}</td><td></td></tr></tbody></table></section>
+ <section><h2>Amostras de PL/g e teste de estresse</h2><table><thead><tr><th>#</th><th>Transfish</th><th class="n">Contagem (PL)</th><th class="n">Peso (g)</th><th class="n">PL/g</th></tr></thead><tbody>
+ ${r.am.map((a,i)=>`<tr><td>${i+1}</td><td>${e(a.tf||'Geral')}</td><td class="n">${f(a.n)}</td><td class="n">${f(a.g,2)}</td><td class="n">${f(a.r,1)}</td></tr>`).join('')}
+ <tr class="tot"><td colspan="4">Média ${r.plgFonte==='lab'?'(PL/g do laboratório — sem amostras)':''} · CV ${pct(r.cv)} · ${ok(r.plg)?f(1000/r.plg,2):'—'} mg/PL</td><td class="n">${f(r.plg,1)}</td></tr></tbody></table>
+ <div style="margin-top:5px">${kv([['Estresse: PL colocadas',S.es.n||'—'],['PL vivas',S.es.v||'—'],['Sobrevivência',pct(r.surv)],['Duração',S.es.min?S.es.min+' min':'—'],['Salinidade do teste',S.es.sal?S.es.sal+' ‰':'—'],['Obs.',S.es.obs||'—']])}</div></section>
+ <section><h2>Povoamento por viveiro</h2><table><thead><tr><th>Viveiro</th><th class="n">Área (ha)</th><th class="n">PL/m² meta</th><th class="n">PL/m² real</th><th class="n">Meta (PL)</th><th class="n">Povoado (PL)</th><th class="n">% meta</th><th class="n">Bruto (g)</th><th class="n">Líquido (g)</th><th>Composição</th></tr></thead><tbody>
+ ${viv.map(v=>`<tr><td><b>${e(v.n.trim())}</b></td><td class="n">${f(v.a,2)}</td><td class="n">${e(v.dens||'—')}</td><td class="n">${f(v.dr,1)}</td><td class="n">${f(v.meta)}</td><td class="n"><b>${f(v.pls)}</b></td><td class="n">${pct(v.pct)}</td><td class="n">${f(v.g)}</td><td class="n">${f(v.liq)}</td><td style="font-size:9.5px">${e(v.comp)}</td></tr>`).join('')}
+ <tr class="tot"><td>Total</td><td class="n">${f(T.a,2)}</td><td></td><td class="n">${T.a>0?f(T.pls/(T.a*1e4),1):'—'}</td><td class="n">${f(T.meta)}</td><td class="n">${f(T.pls)}</td><td class="n">${T.meta>0?pct(T.pls/T.meta*100):'—'}</td><td class="n">${f(T.g)}</td><td class="n">${f(T.liq)}</td><td>−${f(r.ag,0)}% água</td></tr></tbody></table>
+ ${pend.length?`<div class="al w">Viveiros do plano sem pesagem: ${e(pend.map(p=>p.viv.trim()).join(', '))}</div>`:''}</section>
+ <section><h2>Alertas e observações</h2>${r.al.length?r.al.map(a=>`<div class="al ${a[0]}">${e(a[1])}</div>`).join(''):'<div class="al k">Sem alertas.</div>'}${S.obs?`<p>${e(S.obs)}</p>`:''}</section>
+ <div class="ass"><div>Responsável pelo povoamento${S.resp?' — '+e(S.resp):''}</div><div>Conferência</div></div>
+ <div class="ft">Meu Pescado · Gerado em ${e(new Date().toLocaleString('pt-BR'))} · App Povoamento e Transferência ${e(APP_VER)}</div>`}
+const carrega=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)});
+let pdfFile=null,gerando=false;
+async function imprimir(){if(gerando)return;gerando=true;salvarJa();toast('Gerando PDF…',8000);const rel=$('#rel');
+ try{await carrega('html2canvas.min.js');await carrega('jspdf.min.js');
+  rel.innerHTML=relatorioH();rel.classList.add('cap');await new Promise(r=>setTimeout(r,50));
+  const cv=await html2canvas(rel,{scale:2,backgroundColor:'#ffffff',logging:false,windowWidth:900});rel.classList.remove('cap');
+  const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=297,h=cv.height*W/cv.width,img=cv.toDataURL('image/jpeg',0.92);
+  for(let y=0,i=0;y<h-1;y+=H,i++){if(i)pdf.addPage();pdf.addImage(img,'JPEG',0,-y,W,h)}
+  const nome=`Relatorio_povoamento_${S.data}_NF${(S.nf.num||'sem').replace(/[^\w-]/g,'')}.pdf`;
+  pdfFile=new File([pdf.output('blob')],nome,{type:'application/pdf'});
+  $('#pvIm').innerHTML='';const im=new Image();im.src=img;im.alt='Prévia do relatório';$('#pvIm').appendChild(im);$('#pv').classList.add('on');$('#toast').hidden=true}
+ catch(err){rel.classList.remove('cap');toast(err.message==='lib'?'Abra o app uma vez com internet para baixar o gerador de PDF':'Erro ao gerar PDF: '+err.message,5000)}
+ finally{gerando=false}}
+$('#pvX').onclick=()=>$('#pv').classList.remove('on');
+$('#pvS').onclick=()=>{if(!pdfFile)return;try{if(navigator.canShare&&navigator.canShare({files:[pdfFile]})){navigator.share({files:[pdfFile],title:pdfFile.name}).catch(()=>{});return}}catch(e){}
+ const u=URL.createObjectURL(pdfFile);const a=document.createElement('a');a.href=u;a.download=pdfFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)};
+function baixar(nome,c,tipo){try{const u=URL.createObjectURL(new Blob([c],{type:tipo}));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){mostra('<pre>'+esc(c)+'</pre>')}}
+function mostra(html){$('#dlgB').innerHTML=html+'<button class="btn w" style="margin-top:12px" id="dOk">Fechar</button>';$('#dlg').showModal();$('#dOk').onclick=()=>$('#dlg').close()}
+
+/* ============ Meu Pescado (online opcional) ============ */
+const API='https://app.meupescado.com.br/api/1.1/';
+async function req(url,opt={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opt,signal:c.signal});const j=await r.json().catch(()=>({}));return{r,j}}finally{clearTimeout(t)}}
+async function login(){const em=$('#mpE').value.trim(),se=$('#mpS').value;if(!em||!se)return toast('Informe e-mail e senha');if(!navigator.onLine)return toast('Sem internet agora — tente quando tiver sinal');
+ toast('Conectando…',15000);try{const{r,j}=await req(API+'wf/flutterflow_login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,senha:se})});
+  const x=j.response||{};if(!r.ok||!x.token)throw new Error(j.message||'Login recusado');cfg.mp={email:em,token:x.token,uid:x.user_id,exp:Date.now()+(+x.expires||86400)*1000};salvarJa();toast('Conectado');render()}
+ catch(err){toast(err.name==='AbortError'?'Internet lenta demais — nada foi alterado':err instanceof TypeError?'Sem conexão com o Meu Pescado — tente com sinal melhor':'Não conectou: '+err.message,4000)}}
+async function atualizarViv(b){if(!navigator.onLine)return toast('Sem internet — a lista atual continua valendo');b.disabled=true;b.textContent='Buscando…';
+ try{const cons=encodeURIComponent(JSON.stringify([{key:'os_status',constraint_type:'in',value:['Em preparação','Ocupado']}]));let all=[],cur=0;
+  for(let k=0;k<10;k++){const{r,j}=await req(`${API}obj/tanque?limit=100&cursor=${cur}&constraints=${cons}`,{headers:{Authorization:'Bearer '+cfg.mp.token}});
+   if(r.status===401){cfg.mp={email:cfg.mp.email};salvarJa();throw new Error('Sessão expirou — conecte de novo')}if(!r.ok||!j.response||!Array.isArray(j.response.results))throw new Error('Resposta inválida do servidor');
+   all=all.concat(j.response.results);if(!j.response.remaining)break;if(k===9)throw new Error('Lista grande demais');cur+=j.response.results.length}
+  const lst=all.map(t=>({n:String(t.nome_tanque||'').trim(),m2:+t['tamanho_m²'],st:t.os_status})).filter(t=>t.n);
+  if(!lst.length)throw new Error('Nenhum viveiro retornado');
+  /* troca atômica: só altera depois de tudo baixado */
+  const novo=lst.map(t=>{const old=cfg.viv.find(v=>v.n.trim()===t.n.trim());return{n:old?old.n:t.n,fz:old?old.fz:(t.fz||''),a:ok(t.m2)&&t.m2>0?String(+(t.m2/1e4).toFixed(4)).replace('.',','):(old?old.a:''),prep:t.st==='Em preparação'}});
+  const extra=cfg.viv.filter(v=>!novo.some(x=>x.n.trim()===v.n.trim())&&lista.some(q=>q.plano.some(p=>p.viv===v.n)||q.pes.some(p=>p.viv===v.n)));
+  cfg.viv=novo.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=new Date().toISOString();salvarJa();
+  toast(`${novo.filter(v=>v.prep).length} em preparação · ${novo.length} viveiros atualizados`,3500);render()}
+ catch(err){toast(err.name==='AbortError'?'Internet lenta demais — lista anterior mantida':err instanceof TypeError?'Sem conexão com o Meu Pescado — lista anterior mantida':err.message+' — lista anterior mantida',4500);render()}}
+
+/* ============ lista de povoamentos ============ */
+function abrirLista(){salvarJa();const ativos=lista.filter(p=>!p.excluido),exc=lista.filter(p=>p.excluido);
+ const item=p=>`<button class="chip ${p.id===S.id?'on':''}" data-open="${esc(p.id)}" style="flex:1"><b>${esc(dBR(p.data))} ${esc(p.fazenda||'')} <span class="mut">${esc(p.status||'')}</span></b><span>${esc(p.forn||'—')}${p.nf&&p.nf.num?' · NF '+esc(p.nf.num):''} · ${(p.pes||[]).length} pesagens</span></button>`;
+ $('#dlgB').innerHTML=`<h2 style="margin:0 0 12px;color:var(--navy);font-family:Archivo,sans-serif">Povoamentos</h2><button class="btn or w" id="dNovo">+ Novo povoamento</button><div style="margin-top:12px">
+ ${ativos.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0">${item(p)}<button class="x" data-rm="${esc(p.id)}" style="flex:none">Excluir</button></div>`).join('')||'<p class="mut">Nenhum povoamento ativo.</p>'}</div>
+ ${exc.length?`<details style="margin-top:12px"><summary class="sum" style="font-size:16px">Excluídos <span class="mut" style="margin-left:auto;margin-right:8px">${exc.length}</span></summary><p class="mut">Ficam guardados no aparelho e podem ser restaurados.</p>${exc.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.85">${item(p).replace('data-open','data-ver')}<button class="btn lt" data-rest="${esc(p.id)}" style="flex:none;min-height:44px">Restaurar</button></div>`).join('')}</details>`:''}
+ <button class="btn lt w" style="margin-top:12px" id="dF">Fechar</button>`;if(!$('#dlg').open)$('#dlg').showModal();
+ $('#dF').onclick=()=>$('#dlg').close();$('#dNovo').onclick=()=>{S=novo();lista.unshift(S);ls.set(KA,S.id);salvarJa();$('#dlg').close();ir('compra')};
+ $('#dlgB').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{carregar(b.dataset.open);$('#dlg').close();render()});
+ $('#dlgB').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>toast('Restaure para abrir este povoamento'));
+ $('#dlgB').querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{const p=lista.find(x=>x.id===b.dataset.rest);if(p){delete p.excluido;salvarJa();toast('Povoamento restaurado')}abrirLista()});
+ $('#dlgB').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmaExcluir(b.dataset.rm))}
+function confirmaExcluir(id){const p=lista.find(x=>x.id===id);if(!p)return;
+ $('#dlgB').innerHTML=`<h2 style="margin:0 0 8px;color:var(--bad);font-family:Archivo,sans-serif">Excluir povoamento?</h2>
+ <p><b>${esc(dBR(p.data))} ${esc(p.fazenda||'')}</b> · ${esc(p.forn||'—')}${p.nf&&p.nf.num?' · NF '+esc(p.nf.num):''} · ${(p.pes||[]).length} pesagens</p>
+ <p class="mut">Ele sai da lista e vai para <b>Excluídos</b>, guardado no aparelho — dá para restaurar depois.</p>
+ <label>Para confirmar, digite <b>EXCLUIR</b><input id="cfTxt" autocapitalize="characters" autocomplete="off" placeholder="EXCLUIR"></label>
+ <div class="g2" style="margin-top:12px"><button class="btn lt" id="cfNo">Cancelar</button><button class="btn rd" id="cfOk" disabled>Excluir</button></div>`;
+ const t=$('#cfTxt'),okb=$('#cfOk');let arm=false;
+ t.oninput=()=>{okb.disabled=t.value.trim().toUpperCase()!=='EXCLUIR';okb.textContent='Excluir';arm=false};
+ $('#cfNo').onclick=()=>abrirLista();
+ okb.onclick=()=>{if(okb.disabled)return;if(!arm){arm=true;okb.textContent='Toque de novo para excluir';return}
+  p.excluido=new Date().toISOString();if(S.id===p.id){const prox=lista.find(x=>!x.excluido);if(prox)carregar(prox.id);else{S=novo();lista.unshift(S);ls.set(KA,S.id)}}salvarJa();toast('Movido para Excluídos');render();abrirLista()}}
+$('#bList').onclick=abrirLista;
+
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(reg=>{
+ const mostra=w=>{$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();w.postMessage('skip')}};
+ if(reg.waiting&&navigator.serviceWorker.controller)mostra(reg.waiting);
+ reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)mostra(w)})});
+ const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{})};chk();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('online',chk);setInterval(chk,10*60*1000)}).catch(()=>{});
+ let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input,textarea,select')&&ae.value){$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();location.reload()};return}rl=true;salvarJa();location.reload()})}
+render();salvarJa();
+}
+</script>
+</body>
+</html>
