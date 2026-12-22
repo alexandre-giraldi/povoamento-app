@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v24 · 14/12/2026 10:05';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v25 · 22/12/2026 12:45';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -217,6 +217,7 @@ function carregar(id){UI.plan=null;S=lista.find(p=>p.id===id&&!p.excluido)||list
 carregar(ls.get(KA,''));
 let tS=null;const salvar=()=>{clearTimeout(tS);tS=setTimeout(salvarJa,200)};
 function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();S.devs=S.devs||[];if(typeof DEV!=='undefined'&&!S.devs.some(d=>d.id===DEV.id))S.devs.push({id:DEV.id,email:DEV.email||'',modelo:DEV.modelo,desde:S.alt});if(typeof DEV!=='undefined'&&!S.criadoPor)S.criadoPor=DEV.id;const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
+ {const disco=ls.get(KL,[]);disco.forEach(q=>{if(q&&q.id&&!lista.some(x=>x.id===q.id))lista.push(norm(q));else if(q&&q.id&&q.id!==S.id){const k=lista.findIndex(x=>x.id===q.id);if(k>=0&&(q.alt||'')>(lista[k].alt||''))lista[k]=norm(q)}})} /* nunca perde povoamento gravado por outra janela/versão */
  const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));cab()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarJa()});
 addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
