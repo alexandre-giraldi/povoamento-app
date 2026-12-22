@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v26 · 22/12/2026 13:05';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v27 · 22/12/2026 14:00';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -218,9 +218,30 @@ carregar(ls.get(KA,''));
 let tS=null;const salvar=()=>{clearTimeout(tS);tS=setTimeout(salvarJa,200)};
 function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();S.devs=S.devs||[];if(typeof DEV!=='undefined'&&!S.devs.some(d=>d.id===DEV.id))S.devs.push({id:DEV.id,email:DEV.email||'',modelo:DEV.modelo,desde:S.alt});if(typeof DEV!=='undefined'&&!S.criadoPor)S.criadoPor=DEV.id;const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
  {const disco=ls.get(KL,[]);disco.forEach(q=>{if(q&&q.id&&!lista.some(x=>x.id===q.id))lista.push(norm(q));else if(q&&q.id&&q.id!==S.id){const k=lista.findIndex(x=>x.id===q.id);if(k>=0&&(q.alt||'')>(lista[k].alt||''))lista[k]=norm(q)}})} /* nunca perde povoamento gravado por outra janela/versão */
- const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));cab()}
+ const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));if(typeof syMarca==='function')syMarca(S.id);cab()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarJa()});
 addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
+
+/* ===== banco online (Supabase): tudo salva primeiro no aparelho; envia/recebe quando houver internet ===== */
+const SB={u:'https://qdyapwteqgbpvmawmxry.supabase.co/rest/v1/rpc/',k:'sb_publishable_mquPmxRNnfd2bZJAjtv9wQ_ZLWrC-bB'};
+const KSY='mp_sync_v1';let SY=Object.assign({cod:'',pend:[],ult:'',desde:null,erro:'',ok:false},ls.get(KSY,{}));if(!Array.isArray(SY.pend))SY.pend=[];
+function syMarca(id){if(id&&SY.cod&&!SY.pend.includes(id)){SY.pend.push(id);ls.set(KSY,SY)}if(SY.cod)syAgenda(5000)}
+async function rpc(n,b){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);try{const r=await fetch(SB.u+n,{method:'POST',headers:{apikey:SB.k,'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store',signal:ctl.signal});const t=await r.text();if(!r.ok)throw new Error(r.status===401?'código ou e-mail não autorizado':'erro '+r.status);return JSON.parse(t)}finally{clearTimeout(to)}}
+let syBusy=false,tSy=null;function syAgenda(ms=4000){clearTimeout(tSy);tSy=setTimeout(()=>sincronizar(false),ms)}
+async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
+ if(!navigator.onLine){if(manual)toast('Sem internet: fica guardado no celular e envia sozinho depois');return}
+ syBusy=true;cab();try{
+  const vazio=p=>!p.nf.num&&!p.forn&&!p.fazenda&&!(p.pes||[]).length&&!(p.plano||[]).length&&!(p.am||[]).some(x=>x.n||x.g);SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');
+  for(let i=0;i<itens.length;i+=15)await rpc('sync_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(itens.slice(i,i+15)))});
+  SY.pend=SY.pend.filter(id=>lista.some(p=>p.id===id)&&(!(id in snap)||((lista.find(p=>p.id===id)||{}).alt||'')!==snap[id]));
+  const r=await rpc('sync_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde});let mud=0;
+  (r.itens||[]).forEach(q=>{if(!q||!q.id)return;const k=lista.findIndex(x=>x.id===q.id);if(k<0){lista.push(norm(q));mud++}else if(!SY.pend.includes(q.id)&&(q.alt||'')>(lista[k].alt||'')){const eraS=S&&S.id===q.id;lista[k]=norm(q);if(eraS)S=lista[k];mud++}});
+  SY.desde=r.agora;SY.ult=new Date().toISOString();SY.erro='';SY.ok=true;ls.set(KSY,SY);
+  if(mud){ls.set(KL,lista);const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
+  if(manual)toast('Sincronizado com o banco ✓'+(mud?' · '+mud+' recebido(s)':''));
+ }catch(e){SY.erro=e.name==='AbortError'?'internet lenta (tenta de novo sozinho)':String(e.message||e);SY.ok=false;ls.set(KSY,SY);if(manual)toast('Não sincronizou: '+SY.erro,3500)}
+ finally{syBusy=false;cab();if(tab==='ajustes'&&!(document.activeElement&&/INPUT/.test(document.activeElement.tagName)))render()}}
+const syStatus=()=>!SY.cod?'':syBusy?'☁ …':SY.pend.length?'☁ '+SY.pend.length:SY.ok?'☁ ✓':'☁ !';
 
 /* ============ util ============ */
 const $=s=>document.querySelector(s);
@@ -394,6 +415,11 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();
  <details style="margin-top:10px"><summary class="sum" style="font-size:16px">Últimos acessos neste aparelho <span class="mut" style="margin-left:auto;margin-right:8px">${ls.get(KAC,[]).length}</span></summary>
  ${ls.get(KAC,[]).slice(0,30).map(a=>`<div style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px"><b>${esc(new Date(a.t).toLocaleString('pt-BR'))}</b> · ${esc(a.email||'sem e-mail')}<br><span class="mut">${esc(a.modelo)} · ${a.online?'online':'offline'} · ${a.local?esc(fmtLoc(a.local)):'sem localização'}</span></div>`).join('')}</details>
  <p class="mut" style="margin-top:8px">O app registra o ID do aparelho, a data e a localização de cada acesso e de cada povoamento. Fica guardado neste aparelho e vai junto no backup e no pacote .json.</p></div>
+ <div class="card"><h2>Banco online</h2><p class="mut">${SY.cod?(SY.ok?'<b>Ligado ✓</b>':'<b>Ligado, com erro:</b> '+esc(SY.erro||'ainda não sincronizou')):'<b>Desligado</b> — os povoamentos ficam só neste aparelho'}${SY.ult?' · última sincronização '+esc(new Date(SY.ult).toLocaleString('pt-BR')):''}${SY.cod?' · '+SY.pend.length+' pendente(s) de envio':''}</p>
+ <p class="mut">Tudo continua salvando no celular primeiro (funciona sem internet). Quando tiver sinal, o app envia e recebe do banco sozinho. Cada salvamento fica guardado no histórico do banco.</p>
+ <label>Código da fazenda<input id="syCod" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(SY.cod)}" placeholder="XXXX-XXXX-XXXX"></label>
+ <div class="row" style="gap:8px;margin-top:8px"><button class="btn w" data-a="syLigar">${SY.cod?'Atualizar código':'Ligar banco'}</button>${SY.cod?'<button class="btn lt w" data-a="sySync">Sincronizar agora</button>':''}</div>
+ <p class="mut" style="margin-top:6px">Usa o e-mail salvo acima; só e-mails autorizados entram.</p></div>
  <div class="card"><h2>Versão do app</h2><p class="mut">${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><p class="mut">Dados neste aparelho: <b>${lista.filter(p=>!p.excluido).length}</b> povoamento(s) ativos, ${lista.filter(p=>p.excluido).length} em Excluídos · salvos só neste ${STANDALONE?'ícone':'navegador'} (ainda sem banco online)</p><button class="btn lt w" data-a="forcar">Forçar atualização</button><p class="mut" style="margin-top:8px">Precisa de internet. Não apaga seus povoamentos.</p></div>
  <div class="card"><h2>Backup</h2><p class="mut">Enquanto não há banco na nuvem, guarde um backup de tudo de vez em quando (inclui os excluídos).</p><button class="btn nv w" data-a="backupTudo" style="margin-bottom:10px">Backup de todos os povoamentos</button><p class="mut">Importe um pacote .json salvo antes</p><label class="btn lt w" style="display:grid;place-items:center;color:var(--navy);font-size:16px">Importar .json<input type="file" accept=".json,application/json" id="fImp" hidden></label></div>`}
 };
@@ -455,13 +481,13 @@ function pacote(){const r=C();return{app:'povoamento-offline',versao:4,exportado
 
 /* ============ render/eventos ============ */
 function cab(){$('#ttl').innerHTML=esc('Povoamento '+dBR(S.data))+`<span class="pill ${S.status==='finalizado'?'fin':S.status==='enviado'?'env':''}">${S.status==='rascunho'?'rascunho':S.status==='finalizado'?'finalizado':'lançado'}</span>`;
- $('#sub').textContent=[S.fazenda,S.forn,S.nf.num?'NF '+S.nf.num:''].filter(Boolean).join(' · ')||'salva no aparelho';$('#net').className=navigator.onLine?'':'off'}
+ $('#sub').textContent=[S.fazenda,S.forn,S.nf.num?'NF '+S.nf.num:''].filter(Boolean).join(' · ')||'salva no aparelho';if(typeof syStatus==='function'&&syStatus())$('#sub').textContent+='  '+syStatus();$('#net').className=navigator.onLine?'':'off'}
 function aplicaTrava(){if(!travado())return;document.querySelectorAll('#app [data-k],#app [data-tfid],#app #gIn,#app [data-c="dens"]').forEach(e=>{e.disabled=true});document.querySelectorAll('#app [data-a]').forEach(b=>{if(MUT.has(b.dataset.a))b.disabled=true})}
 const travaH=()=>travado()?`<div class="card" style="border:2px solid var(--or);background:var(--orl)"><h2>${S.status==='enviado'?'Lançado no Meu Pescado':'Povoamento finalizado'} — somente leitura</h2><p class="mut" style="margin:4px 0 10px">Para alterar qualquer dado, reabra para edição.</p><button class="btn or w" data-a="reabrir">Reabrir para edição</button></div>`:'';
 function render(){$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}"><i hidden></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>${t[1]}</button>`).join('');
  $('#app').innerHTML=(tab!=='ajustes'?travaH():'')+V[tab]();upd();cab();aplicaTrava();const v=document.querySelector('.vc.on');if(v)v.scrollIntoView({inline:'center',block:'nearest'})}
 function ir(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
-addEventListener('online',cab);addEventListener('offline',cab);
+addEventListener('online',()=>{cab();syAgenda(1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syAgenda(1500)});setInterval(()=>syAgenda(100),60000);setTimeout(()=>syAgenda(100),2500);addEventListener('offline',cab);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)});
 $('#bCfg').onclick=()=>ir(tab==='ajustes'?'compra':'ajustes');
 const A=$('#app');
@@ -494,7 +520,10 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='st'){S[b.dataset.f]=S[b.dataset.f]===v?'':v;return re()}
  if(a==='agora'){S.chegada=agoraDT();re();if(!S.local)marcaLocalPov('chegada');return}
  if(a==='regLocal'){marcaLocalPov('manual');return}
- if(a==='salvaEmail'){const v=($('#devEmail').value||'').trim().toLowerCase();if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('E-mail inválido');DEV.email=v;ls.set(KD,DEV);lista.forEach(q=>(q.devs||[]).forEach(d=>{if(d.id===DEV.id)d.email=v}));salvarJa();toast('Identificação salva');return re()}
+ if(a==='syLigar'){const v=($('#syCod').value||'').trim().toUpperCase();if(!v)return toast('Digite o código da fazenda');if(!DEV.email)return toast('Salve seu e-mail acima primeiro');if(!navigator.onLine)return toast('Precisa de internet para ligar');b.disabled=true;
+  try{const r=await rpc('sync_ping',{p_codigo:v,p_email:DEV.email});if(!r.ok){b.disabled=false;return toast('Código ou e-mail não autorizado',3500)}SY.cod=v;SY.desde=null;SY.pend=lista.map(p=>p.id);ls.set(KSY,SY);await sincronizar(true)}catch(e){toast('Não conectou: '+(e.message||e),3500)}b.disabled=false;render();return}
+ if(a==='sySync'){await sincronizar(true);render();return}
+ if(a==='salvaEmail'){const v=($('#devEmail').value||'').trim().toLowerCase();if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('E-mail inválido');DEV.email=v;ls.set(KD,DEV);if(SY.cod)syAgenda(800);lista.forEach(q=>(q.devs||[]).forEach(d=>{if(d.id===DEV.id)d.email=v}));salvarJa();toast('Identificação salva');return re()}
  if(a==='addTf'){let n=S.tf.length+1;while(S.tf.some(t=>t.id==='T'+n))n++;S.tf.push({id:'T'+n,o2:'',t:'',sal:'',obs:''});return re()}
  if(a==='addAm'){S.am.push({tf:'',n:'',g:''});return re()}
  if(a==='del'){const l=b.dataset.l,i=+b.dataset.i;if(l==='tf'){if(S.tf.length===1)return toast('Precisa de ao menos um transfish');const id=S.tf[i].id;if(S.pes.some(p=>p.tf===id))return toast(`${id} tem pesagens — apague-as antes`)}
