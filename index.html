@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v25 · 22/12/2026 12:45';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v26 · 22/12/2026 13:05';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -201,7 +201,7 @@ const VIV0=[]; /* app público: sem dados de nenhuma fazenda — cada usuário c
 let cfg=Object.assign({agua:10,bonif:20,o2min:5,tmin:24,tmax:32,dsal:5,dens:'',tol:2,viv:VIV0,vivUpd:'',mp:{},forn:[]},ls.get(KC,{}));
 if(cfg.vivV!==2){cfg.viv=cfg.viv||VIV0;cfg.vivV=2}
 if(!cfg.mp)cfg.mp={};
-let lista=ls.get(KL,[]);
+let lista=ls.get(KL,[]);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const agoraDT=()=>{const d=new Date();return hoje()+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function novo(){return{id:'p'+Date.now(),criado:new Date().toISOString(),status:'rascunho',data:hoje(),hora:'',fazenda:'',forn:'',lab:'',resp:'',
@@ -394,7 +394,7 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();
  <details style="margin-top:10px"><summary class="sum" style="font-size:16px">Últimos acessos neste aparelho <span class="mut" style="margin-left:auto;margin-right:8px">${ls.get(KAC,[]).length}</span></summary>
  ${ls.get(KAC,[]).slice(0,30).map(a=>`<div style="border-bottom:1px solid var(--line);padding:6px 0;font-size:14px"><b>${esc(new Date(a.t).toLocaleString('pt-BR'))}</b> · ${esc(a.email||'sem e-mail')}<br><span class="mut">${esc(a.modelo)} · ${a.online?'online':'offline'} · ${a.local?esc(fmtLoc(a.local)):'sem localização'}</span></div>`).join('')}</details>
  <p class="mut" style="margin-top:8px">O app registra o ID do aparelho, a data e a localização de cada acesso e de cada povoamento. Fica guardado neste aparelho e vai junto no backup e no pacote .json.</p></div>
- <div class="card"><h2>Versão do app</h2><p class="mut">${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><button class="btn lt w" data-a="forcar">Forçar atualização</button><p class="mut" style="margin-top:8px">Precisa de internet. Não apaga seus povoamentos.</p></div>
+ <div class="card"><h2>Versão do app</h2><p class="mut">${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><p class="mut">Dados neste aparelho: <b>${lista.filter(p=>!p.excluido).length}</b> povoamento(s) ativos, ${lista.filter(p=>p.excluido).length} em Excluídos · salvos só neste ${STANDALONE?'ícone':'navegador'} (ainda sem banco online)</p><button class="btn lt w" data-a="forcar">Forçar atualização</button><p class="mut" style="margin-top:8px">Precisa de internet. Não apaga seus povoamentos.</p></div>
  <div class="card"><h2>Backup</h2><p class="mut">Enquanto não há banco na nuvem, guarde um backup de tudo de vez em quando (inclui os excluídos).</p><button class="btn nv w" data-a="backupTudo" style="margin-bottom:10px">Backup de todos os povoamentos</button><p class="mut">Importe um pacote .json salvo antes</p><label class="btn lt w" style="display:grid;place-items:center;color:var(--navy);font-size:16px">Importar .json<input type="file" accept=".json,application/json" id="fImp" hidden></label></div>`}
 };
 
