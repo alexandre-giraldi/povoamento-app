@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v27 · 22/12/2026 14:00';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v28 · 22/12/2026 17:35';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -234,7 +234,7 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
   const vazio=p=>!p.nf.num&&!p.forn&&!p.fazenda&&!(p.pes||[]).length&&!(p.plano||[]).length&&!(p.am||[]).some(x=>x.n||x.g);SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');
   for(let i=0;i<itens.length;i+=15)await rpc('sync_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(itens.slice(i,i+15)))});
   SY.pend=SY.pend.filter(id=>lista.some(p=>p.id===id)&&(!(id in snap)||((lista.find(p=>p.id===id)||{}).alt||'')!==snap[id]));
-  const r=await rpc('sync_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde});let mud=0;
+  const r=await rpc('sync_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde,p_dev:DEV.id,p_info:{modelo:DEV.modelo,plat:PLAT,instalado:STANDALONE,ver:APP_VER,povoamentos:lista.filter(p=>!p.excluido).length}});let mud=0;
   (r.itens||[]).forEach(q=>{if(!q||!q.id)return;const k=lista.findIndex(x=>x.id===q.id);if(k<0){lista.push(norm(q));mud++}else if(!SY.pend.includes(q.id)&&(q.alt||'')>(lista[k].alt||'')){const eraS=S&&S.id===q.id;lista[k]=norm(q);if(eraS)S=lista[k];mud++}});
   SY.desde=r.agora;SY.ult=new Date().toISOString();SY.erro='';SY.ok=true;ls.set(KSY,SY);
   if(mud){ls.set(KL,lista);const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
