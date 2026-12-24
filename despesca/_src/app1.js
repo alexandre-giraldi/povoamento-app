@@ -1,4 +1,4 @@
-const APP_VER='v3 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v4 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -10,7 +10,7 @@ const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'�
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* app público: sem dados de nenhuma fazenda. Se o app de Povoamento já foi usado neste navegador, aproveita os viveiros e o login de lá. */
 const PV=ls.get('mp_povoa_cfg_v1',{})||{};
-let cfg=Object.assign({viv:[],fazendas:[],vivUpd:'',mp:{},clientes:[],equipe:[],cxKg:'25',sobre:'',sobreTipo:'%',cam:{fil:'10',col:'4',alt:'5'},loteMin:800,loteMax:1500,tolGram:3,mare:{}},ls.get(KC,{}));
+let cfg=Object.assign({viv:[],fazendas:[],vivUpd:'',mp:{},clientes:[],equipe:[],cxKg:'25',sobre:'',sobreTipo:'g',cam:{fil:'10',col:'4',alt:'5'},loteMin:800,loteMax:1500,tolGram:3,mare:{}},ls.get(KC,{}));
 cfg.mare=Object.assign({nome:'Canavieiras (BA) — barra',lat:-15.68,lon:-38.9,atraso:0},cfg.mare||{});cfg.cam=Object.assign({fil:'10',col:'4',alt:'5'},cfg.cam||{});
 if(!Array.isArray(cfg.viv))cfg.viv=[];if(!cfg.viv.length&&Array.isArray(PV.viv)&&PV.viv.length){cfg.viv=JSON.parse(JSON.stringify(PV.viv));cfg.fazendas=PV.fazendas||[];cfg.vivUpd=PV.vivUpd||''}
 if(!cfg.mp||!cfg.mp.token){cfg.mp=PV.mp&&PV.mp.token?JSON.parse(JSON.stringify(PV.mp)):(cfg.mp||{})}
@@ -20,10 +20,13 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth(
 const agoraDT=()=>{const d=new Date();return hoje()+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function novo(){return{id:uid('d'),tipo:'despesca',criado:iso(),status:'rascunho',data:hoje(),hora:'',fazenda:'',cliente:'',destino:'',placa:'',motorista:'',resp:'',
- gramNeg:'',preco:'',prevKg:'',cxKg:nstr(cfg.cxKg),sobre:nstr(cfg.sobre),sobreTipo:cfg.sobreTipo||'%',cxPrev:'',cxVieram:'',meta:'',metaObs:'',modoBio:'',
+ gramNeg:'',preco:'',prevKg:'',cxKg:nstr(cfg.cxKg),sobre:nstr(cfg.sobre),sobreTipo:cfg.sobreTipo||'g',cxPrev:'',cxVieram:'',meta:'',metaObs:'',modoBio:'',
  viv:[],bio:[],cx:[],cam:{fil:String(cfg.cam.fil),col:String(cfg.cam.col),alt:String(cfg.cam.alt)},eq:(cfg.equipe||[]).map(e=>({id:uid('e'),nome:e.nome||'',func:e.func||'',qtd:'1',valor:e.valor||''})),
  ui:{viv:'',bio:''},mareTxt:'',obs:'',lixo:[]}}
-function norm(p){const b=novo();for(const k in b)if(p[k]==null)p[k]=b[k];['viv','bio','cx','eq','lixo'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});
+const sobG=(v,t,cx)=>{const pn=x=>parseFloat(String(x==null?'':x).trim().replace(',','.'));const n=pn(v);if(t==='g'||!(n>0))return v;if(t==='kg')return String(Math.round(n*1000));const c=pn(cx);return c>0?String(Math.round(c*n*10)):null};
+function sobMig(o,cx){if(o.sobreTipo==='g')return;const g=sobG(o.sobre,o.sobreTipo,cx);if(g===null)return;o.sobre=g;o.sobreTipo='g'}
+sobMig(cfg,cfg.cxKg);
+function norm(p){sobMig(p,p.cxKg);const b=novo();for(const k in b)if(p[k]==null)p[k]=b[k];['viv','bio','cx','eq','lixo'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});
  p.cam=Object.assign({fil:'10',col:'4',alt:'5'},p.cam);p.ui=Object.assign({viv:'',bio:''},p.ui);p.status=p.status||'rascunho';p.tipo='despesca';
  p.viv=p.viv.filter(v=>v&&typeof v==='object'&&v.viv!=null&&String(v.viv).trim());p.viv.forEach(v=>{v.viv=String(v.viv)});p.bio=p.bio.filter(x=>x&&typeof x==='object');p.bio.forEach(x=>{if(!Array.isArray(x.fotos))x.fotos=[];x.fotos=x.fotos.map(String);if(!x.id)x.id=uid('b');x.viv=String(x.viv||'')});
  p.cx=p.cx.filter(x=>x&&typeof x==='object'&&x.viv!=null);p.cx.forEach(x=>{if(!x.id)x.id=uid('c');x.viv=String(x.viv);x.n=String(x.n??'');x.pos=String(x.pos||'');x.bio=String(x.bio||'')});p.eq=p.eq.filter(x=>x&&typeof x==='object');p.eq.forEach(x=>{if(!x.id)x.id=uid('e')});p.lixo=p.lixo.filter(x=>x&&x.item&&x.tipo);return p}
@@ -162,7 +165,7 @@ async function mareBaixar(manual){if(mareBusy)return;const M=cfg.mare;if(!ok(+M.
  catch(e){if(manual)toast('Maré não atualizada: '+(e.name==='AbortError'?'internet lenta':e.message||e),4500)}finally{clearTimeout(to);mareBusy=false}}
 
 /* ============ cálculos ============ */
-function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sobKg=ok(sob)&&sob>0&&ok(cxKg)?(S.sobreTipo==='kg'?sob:cxKg*sob/100):0;r.bruCx=ok(cxKg)?cxKg+r.sobKg:NaN;
+function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sobKg=ok(sob)&&sob>0&&ok(cxKg)?(S.sobreTipo==='g'?sob/1000:S.sobreTipo==='kg'?sob:cxKg*sob/100):0;r.bruCx=ok(cxKg)?cxKg+r.sobKg:NaN;
  r.modo=S.modoBio==='porbio'?'porbio':'media';
  r.cx=S.cx.map((c,i)=>({...c,i,nn:num(c.n)>0?num(c.n):0}));r.cheias=r.cx.reduce((s,c)=>s+c.nn,0);
  const vi=num(S.cxVieram),pr=num(S.cxPrev);r.alvo=vi>0?vi:pr>0?pr:NaN;r.alvoFonte=vi>0?'vieram':pr>0?'previstas':'';r.faltam=ok(r.alvo)?r.alvo-r.cheias:NaN;
