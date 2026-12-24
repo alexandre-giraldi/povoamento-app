@@ -1,4 +1,4 @@
-const APP_VER='v10 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v11 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -111,6 +111,10 @@ const finZera=()=>{FIN={ok:false,adm:false,chave:'',v:{},pend:[]};ls.set(KF,FIN)
 const precoDe=p=>!FIN.ok?'':FIN.v[p.id]?FIN.v[p.id].preco||'':p.preco||'';
 function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:String(x).trim(),alt:altN(a&&a.alt)};if(!FIN.pend.includes(S.id))FIN.pend.push(S.id);ls.set(KF,FIN);syAgenda(3000)}
 const finMsg=s=>({sem_acesso:'Este e-mail não está liberado para ver valores',errada:'Senha de valores incorreta',bloqueado:'Muitas tentativas — aguarde 15 minutos',curta:'Crie uma senha com pelo menos 6 caracteres',sem_senha:'Entre de novo e crie sua senha de valores'}[s]||'Não liberado');
+/* para o administrador os valores abrem sozinhos no aparelho dele (sem senha), a não ser que ele tenha mandado esconder neste aparelho */
+let finAutoBusy=false;async function finAuto(forca){if(finAutoBusy||!AC||!AC.adm||FIN.ok||(FIN.oculto&&!forca)||!SY.cod||!navigator.onLine)return false;finAutoBusy=true;
+ try{const r=await rpc('desp_fin_entrar',{p_chave:''});if(!r||r.st!=='ok'||FIN.ok)return false;FIN={ok:true,adm:!!r.adm,chave:'',v:{},pend:[]};ls.set(KF,FIN);await valSync();const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))upd();else render();return true}
+ catch(e){return false}finally{finAutoBusy=false}}
 let valBusy=false;
 async function valSync(){if(!FIN.ok||!SY.cod||!DEV.email||!navigator.onLine||valBusy)return;valBusy=true;
  try{const env=FIN.pend.filter(id=>FIN.v[id]).slice(0,200).map(id=>({id,preco:FIN.v[id].preco,alt:FIN.v[id].alt}));

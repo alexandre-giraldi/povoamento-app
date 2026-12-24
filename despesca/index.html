@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5amKOQdGLtGBw/9PxMYcoWyIfYkpAEAs/EdZEDOJu5A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-LveWemIRm+8a4nGGpMm4Y2kaP10+gxPXhDxZDAa7mrY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A2340">
 <meta name="color-scheme" content="light">
@@ -215,7 +215,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v10 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v11 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -375,6 +375,10 @@ const finZera=()=>{FIN={ok:false,adm:false,chave:'',v:{},pend:[]};ls.set(KF,FIN)
 const precoDe=p=>!FIN.ok?'':FIN.v[p.id]?FIN.v[p.id].preco||'':p.preco||'';
 function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:String(x).trim(),alt:altN(a&&a.alt)};if(!FIN.pend.includes(S.id))FIN.pend.push(S.id);ls.set(KF,FIN);syAgenda(3000)}
 const finMsg=s=>({sem_acesso:'Este e-mail não está liberado para ver valores',errada:'Senha de valores incorreta',bloqueado:'Muitas tentativas — aguarde 15 minutos',curta:'Crie uma senha com pelo menos 6 caracteres',sem_senha:'Entre de novo e crie sua senha de valores'}[s]||'Não liberado');
+/* para o administrador os valores abrem sozinhos no aparelho dele (sem senha), a não ser que ele tenha mandado esconder neste aparelho */
+let finAutoBusy=false;async function finAuto(forca){if(finAutoBusy||!AC||!AC.adm||FIN.ok||(FIN.oculto&&!forca)||!SY.cod||!navigator.onLine)return false;finAutoBusy=true;
+ try{const r=await rpc('desp_fin_entrar',{p_chave:''});if(!r||r.st!=='ok'||FIN.ok)return false;FIN={ok:true,adm:!!r.adm,chave:'',v:{},pend:[]};ls.set(KF,FIN);await valSync();const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))upd();else render();return true}
+ catch(e){return false}finally{finAutoBusy=false}}
 let valBusy=false;
 async function valSync(){if(!FIN.ok||!SY.cod||!DEV.email||!navigator.onLine||valBusy)return;valBusy=true;
  try{const env=FIN.pend.filter(id=>FIN.v[id]).slice(0,200).map(id=>({id,preco:FIN.v[id].preco,alt:FIN.v[id].alt}));
@@ -636,7 +640,7 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();const M=cfg.
 const pnStat=()=>{const con=cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now(),t=cfg.painel&&cfg.painel.t;return`<div class="row" style="margin-top:10px;align-items:center;gap:8px"><p class="mut" style="margin:0;flex:1">${t?'Biomassa e biometria do painel Meu Pescado em '+esc(new Date(t).toLocaleString('pt-BR').slice(0,-3)):'<b>Ainda sem os dados do painel.</b> Conecte ao Meu Pescado em Configurações (ou ligue o banco, se outro celular já estiver conectado).'}</p>${con?'<button class="btn lt" style="flex:none;min-height:44px" data-a="atualizar">Atualizar</button>':`<button class="btn lt" style="flex:none;min-height:44px" data-a="goCfg">Configurar</button>`}</div>`};
 const expH=pr=>`<div class="it"><b>${pr?'Com preço':'Sem preço'}</b><button class="btn ${pr?'or':'nv'} w" style="margin-top:8px" data-a="relatorio" data-pr="${pr}">PDF ${pr?'com':'sem'} preço</button><div class="g2" style="margin-top:8px"><button class="btn lt" data-a="share" data-pr="${pr}">Enviar resumo</button><button class="btn lt" data-a="copiar" data-pr="${pr}">Copiar resumo</button></div></div>`;
 function finH(){if(!AC.adm)return'';return`<div class="card"><h2>Valores (preço e faturamento)</h2>${!SY.cod||!DEV.email?'<p class="mut">Para ver valores, primeiro salve seu e-mail e ligue o banco online, acima.</p>':FIN.ok?`<p class="mut"><b>Liberado neste aparelho ✓</b>${FIN.pend.length?' · '+FIN.pend.length+' preço(s) para enviar':''}</p><div class="st"><button class="btn lt w" data-a="finSair">Esconder valores neste aparelho</button></div>`
- :`<p class="mut">Preço e faturamento só aparecem para o administrador. No primeiro acesso dele, a senha digitada aqui passa a valer.</p><div class="st"><label>Senha de valores<input id="finS" type="password" autocomplete="off" minlength="6"></label><button class="btn w" data-a="finEntrar">Liberar valores</button></div>`}</div>`}
+ :`<p class="mut">Preço e faturamento só aparecem para o administrador. No aparelho dele abrem sozinhos${FIN.oculto?' — você mandou esconder neste aparelho':''}.</p><div class="st"><button class="btn w" data-a="finEntrar">Liberar valores neste aparelho</button></div>`}</div>`}
 const lixoTxt=x=>x.tipo==='cx'?`${x.item.n} caixas · ${x.item.viv}`:x.tipo==='bio'?`Biometria ${x.item.viv||''} ${x.item.g||'?'} g / ${x.item.n||'?'}`:x.tipo==='eq'?`Equipe: ${x.item.nome||'—'}`:x.tipo==='viv'?`Viveiro ${x.item.viv}`:x.tipo==='foto'?'Foto de biometria':x.tipo;
 
 /* ============ saídas ============ */
@@ -828,8 +832,8 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='mareUpd'){b.disabled=true;await mareBaixar(true);b.disabled=false;return}
  if(a==='mareAqui'){toast('Buscando sua localização…',8000);const loc=await pegaLocal();if(!loc)return toast('Localização não disponível');cfg.mare.lat=+loc.lat.toFixed(3);cfg.mare.lon=+loc.lon.toFixed(3);salvarJa();render();return mareBaixar(true)}
  if(a==='sySync'){await sincronizar(true);render();return}
- if(a==='finEntrar'){const s=$('#finS').value;if(s.length<6)return toast('A senha tem pelo menos 6 caracteres');if(!navigator.onLine)return toast('Precisa de internet para liberar');b.disabled=true;try{const r=await rpc('desp_fin_entrar',{p_codigo:SY.cod,p_email:DEV.email,p_chave:s});if(r.st!=='ok')toast(finMsg(r.st),4000);else{FIN={ok:true,adm:!!r.adm,chave:s,v:{},pend:[]};ls.set(KF,FIN);await valSync();toast(r.nova?'Senha criada — valores liberados ✓':'Valores liberados ✓',3500);render()}}catch(err){toast('Não conectou: '+(err.message||err),3500)}b.disabled=false;return}
- if(a==='finSair'){await valSync();if(FIN.pend.length)return toast('Há preço ainda não enviado ao banco — sincronize com internet antes',4000);finZera();toast('Valores escondidos neste aparelho');return render()}
+ if(a==='finEntrar'){if(!navigator.onLine)return toast('Precisa de internet para liberar');b.disabled=true;const ok1=await finAuto(true);b.disabled=false;if(ok1)toast('Valores liberados ✓',3000);else if(!FIN.ok)toast('Não liberou: este acesso não é o do administrador, ou o banco não respondeu',4000);return}
+ if(a==='finSair'){await valSync();if(FIN.pend.length)return toast('Há preço ainda não enviado ao banco — sincronize com internet antes',4000);finZera();FIN.oculto=1;ls.set(KF,FIN);toast('Valores escondidos neste aparelho');return render()}
  const pr=b.dataset.pr==='1';if((a==='relatorio'||a==='copiar'||a==='share')&&!falaPreco(pr))return;
  if(a==='relatorio')return imprimir(pr);
  if(a==='backupTudo'){salvarJa();const fotos={};try{(await fotoAll()).forEach(x=>{if(x&&x.d)fotos[x.id]=x.d})}catch(err){}const txt=JSON.stringify({app:'despesca-offline',tipo:'backup-completo',exportado:iso(),aparelho:DEV,despescas:lista,fotos},(k,v)=>k==='preco'?undefined:v);const nome=`backup_despescas_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
@@ -945,7 +949,7 @@ if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname
  const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{})};chk();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('online',chk);setInterval(chk,10*60*1000)}).catch(()=>{});
  const hadCtrl=!!navigator.serviceWorker.controller&&/\/despesca\//.test((navigator.serviceWorker.controller||{}).scriptURL||'');let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!hadCtrl)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input,textarea,select')&&ae.value){$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();location.reload()};return}rl=true;salvarJa();location.reload()})}
-function acPronto(novo){if(novo)tab='plano';render();salvarJa();if(novo)syAgenda(300);if(acPronto.f)return;acPronto.f=1;registraAcesso();setTimeout(painelSync,1200);addEventListener('online',()=>setTimeout(painelSync,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)painelSync()});setInterval(()=>{if(!document.hidden)painelSync()},5*6e4);
+function acPronto(novo){if(novo)tab='plano';render();salvarJa();if(novo)syAgenda(300);setTimeout(finAuto,600);if(acPronto.f)return;acPronto.f=1;registraAcesso();addEventListener('online',()=>setTimeout(finAuto,1200));setTimeout(painelSync,1200);addEventListener('online',()=>setTimeout(painelSync,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)painelSync()});setInterval(()=>{if(!document.hidden)painelSync()},5*6e4);
 {const M=cfg.mare;if(navigator.onLine&&(!M.fit||!M.em||Date.now()-new Date(M.em).getTime()>3*864e5))setTimeout(()=>mareBaixar(false),3500)}}
 acInicio();
 }

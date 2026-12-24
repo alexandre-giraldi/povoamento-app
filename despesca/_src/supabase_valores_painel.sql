@@ -19,6 +19,7 @@ declare u desp_fin_users;
 begin
   select * into u from desp_fin_users where email=lower(trim(p_email)) for update;
   if not found then return 'sem_acesso'; end if;
+  if u.adm then return 'ok'; end if; -- administrador: abre sem senha no aparelho dele (pedido do Alexandre em 24/12/2026); o aparelho já foi conferido por _sync_ok
   if u.bloq_ate is not null and u.bloq_ate>now() then return 'bloqueado'; end if;
   if u.hash is null then return 'sem_senha'; end if;
   if u.hash=crypt(coalesce(p_chave,''),u.hash) then
