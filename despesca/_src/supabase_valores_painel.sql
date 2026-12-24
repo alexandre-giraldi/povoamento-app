@@ -1,4 +1,4 @@
--- Despesca v6: valores (preço) só para usuários definidos + retrato do painel do Meu Pescado compartilhado
+-- Despesca v6: valores (preço) só para o administrador (única pessoa em desp_fin_users) + retrato do painel do Meu Pescado compartilhado
 create table if not exists public.desp_fin_users(email text primary key, hash text, adm boolean not null default false, falhas int not null default 0, bloq_ate timestamptz, criado_em timestamptz not null default now());
 create table if not exists public.desp_valores(id text primary key, preco text, alt text, por_email text, atualizado_em timestamptz not null default now());
 create table if not exists public.desp_valores_hist(seq bigserial primary key, id text not null, preco text, alt text, por_email text, salvo_em timestamptz not null default now());
@@ -62,23 +62,6 @@ begin
     'itens',coalesce((select jsonb_agg(jsonb_build_object('id',id,'preco',preco,'alt',alt)) from desp_valores),'[]'::jsonb));
 end $$;
 
--- só o administrador: lê e define quem vê valores (p_emails null = só lê). Tirar e pôr de novo zera a senha da pessoa.
-create or replace function public.desp_fin_lista(p_codigo text, p_email text, p_chave text, p_emails jsonb default null) returns jsonb
-language plpgsql security definer set search_path = public, extensions as $$
-declare st text; l text[];
-begin
-  if not _sync_ok(p_codigo,p_email) then raise exception 'acesso negado' using errcode='42501'; end if;
-  st:=_desp_fin(p_email,p_chave); if st<>'ok' then return jsonb_build_object('st',st); end if;
-  if not coalesce((select adm from desp_fin_users where email=lower(trim(p_email))),false) then return jsonb_build_object('st','sem_acesso'); end if;
-  if p_emails is not null then
-    if jsonb_typeof(p_emails)<>'array' or jsonb_array_length(p_emails)>50 then raise exception 'lista invalida'; end if;
-    select coalesce(array_agg(distinct lower(trim(x))),'{}') into l from jsonb_array_elements_text(p_emails) x where trim(x) like '%_@_%';
-    delete from desp_fin_users where not adm and not (email=any(l));
-    insert into desp_fin_users(email) select unnest(l) on conflict (email) do nothing;
-  end if;
-  return jsonb_build_object('st','ok','itens',(select jsonb_agg(jsonb_build_object('email',u.email,'adm',u.adm,'senha',u.hash is not null,'cadastrado',exists(select 1 from app_emails a where lower(a.email)=u.email)) order by u.adm desc,u.email) from desp_fin_users u));
-end $$;
-
 -- retrato do painel (biomassa/biometria por viveiro, sem nenhum valor em R$): quem está conectado ao Meu Pescado publica, os outros leem
 create or replace function public.desp_painel_sync(p_codigo text, p_email text, p_dados jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -131,5 +114,5 @@ begin
   return jsonb_build_object('agora',now(),'itens',coalesce((select jsonb_agg(dados-'preco') from despescas where p_desde is null or atualizado_em>p_desde),'[]'::jsonb));
 end $$;
 
-revoke all on function public.desp_fin_entrar(text,text,text), public.desp_valores_sync(text,text,text,jsonb), public.desp_fin_lista(text,text,text,jsonb), public.desp_painel_sync(text,text,jsonb) from public;
-grant execute on function public.desp_fin_entrar(text,text,text), public.desp_valores_sync(text,text,text,jsonb), public.desp_fin_lista(text,text,text,jsonb), public.desp_painel_sync(text,text,jsonb) to anon, authenticated;
+revoke all on function public.desp_fin_entrar(text,text,text), public.desp_valores_sync(text,text,text,jsonb), public.desp_painel_sync(text,text,jsonb) from public;
+grant execute on function public.desp_fin_entrar(text,text,text), public.desp_valores_sync(text,text,text,jsonb), public.desp_painel_sync(text,text,jsonb) to anon, authenticated;
