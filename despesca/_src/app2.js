@@ -15,8 +15,8 @@ plano:()=>{const fora=cfg.viv.filter(v=>vivNaFz(v)&&!S.viv.some(x=>x.viv===v.n))
  <div class="g2">${TX('destino','Destino (cidade/planta)')}${TX('resp','Responsável na fazenda')}</div>
  <div class="g2">${TX('placa','Placa do caminhão')}${TX('motorista','Motorista')}</div></div></div>
  <div class="card"><h2>Negociação e carga</h2><p class="mut">O que foi combinado com o comprador</p><div class="st">
- <div class="g2">${IN('gramNeg','Gramatura negociada (g)')}${IN('preco','Preço (R$/kg)')}</div>
- <div class="g2">${IN('cxKg','Kg de camarão por caixa')}${IN('cxPrev','Caixas previstas')}</div>
+ <div class="g2">${IN('gramNeg','Gramatura negociada (g)')}${IN('cxKg','Kg de camarão por caixa')}</div>
+ ${IN('cxPrev','Caixas previstas')}
  <div><label>Sobrepeso por caixa (${S.sobreTipo==='g'?'gramas':esc(S.sobreTipo)})<input data-k="sobre" inputmode="decimal" value="${esc(S.sobre)}" placeholder="0 = sem sobrepeso"></label><p class="mut" style="margin:6px 0 0" data-o="sobTxt"></p></div>
  <div><label>Metabissulfito</label>${seg('meta',['Sim','Não'])}</div>
  ${S.meta==='Sim'?TX('metaObs','Dose / tempo de imersão','ex.: 5% por 10 min'):''}</div></div>
@@ -28,7 +28,7 @@ plano:()=>{const fora=cfg.viv.filter(v=>vivNaFz(v)&&!S.viv.some(x=>x.viv===v.n))
  <div class="row" style="margin-top:10px;align-items:end"><label>Outro viveiro (digitar)<input id="vivNovo" autocapitalize="characters" placeholder="nome do viveiro"></label><button class="btn lt" style="flex:none" data-a="addVivTxt">Adicionar</button></div>
  ${cfg.viv.length?'':`<p class="mut" style="margin-top:8px">Para escolher da lista, conecte ao Meu Pescado em <button class="btn lt" style="min-height:44px;padding:4px 12px;font-size:15px" data-a="goCfg">Configurações</button> (só consulta) ou importe o cadastro.</p>`}
  <div class="st" style="margin-top:12px"><label>Previsão total da despesca (kg) — em branco usa a soma dos viveiros<input data-k="prevKg" inputmode="decimal" value="${esc(S.prevKg)}"></label></div>
- <div class="kp"><div><b data-o="prevTot">—</b><span data-o="prevLbl">previsão total</span></div><div><b data-o="cxNec">—</b><span>caixas necessárias</span></div><div><b data-o="pecasPrev">—</b><span>camarões por kg (negociado)</span></div><div><b data-o="valPrev">—</b><span>valor previsto</span></div></div><div data-o="al_pl"></div></div>
+ <div class="kp"><div><b data-o="prevTot">—</b><span data-o="prevLbl">previsão total</span></div><div><b data-o="cxNec">—</b><span>caixas necessárias</span></div><div style="grid-column:1/-1"><b data-o="pecasPrev">—</b><span>camarões por kg (negociado)</span></div></div><div data-o="al_pl"></div></div>
  <div class="card"><h2>Maré do dia</h2><div data-o="mare"></div></div>
  <div class="card"><h2>Observações</h2><textarea data-k="obs" placeholder="Combinações, gelo, logística…">${esc(S.obs)}</textarea></div>`},
 
@@ -117,13 +117,13 @@ const lixoTxt=x=>x.tipo==='cx'?`${x.item.n} caixas · ${x.item.viv}`:x.tipo==='b
 /* ============ saídas ============ */
 function upd(){const r=C(),o={},H={};
  o.sobTxt=r.sobKg>0?`Cada caixa sai com ${f(r.bruCx,2)} kg (${f(r.cxKg,2)} kg faturados + ${f(r.sobKg*1000)} g de sobrepeso)`:'Sem sobrepeso: a caixa sai com o peso faturado.';
- o.prevTot=ok(r.prevTot)?f(r.prevTot)+' kg':'—';o.prevLbl='previsão total ('+r.prevFonte+')';o.cxNec=ok(r.cxNec)?f(r.cxNec):'—';o.pecasPrev=r.gramNeg>0?f(1000/r.gramNeg,0):'—';o.valPrev=ok(r.prevTot)&&ok(r.preco)?brl(r.prevTot*r.preco):'—';
+ o.prevTot=ok(r.prevTot)?f(r.prevTot)+' kg':'—';o.prevLbl='previsão total ('+r.prevFonte+')';o.cxNec=ok(r.cxNec)?f(r.cxNec):'—';o.pecasPrev=r.gramNeg>0?f(1000/r.gramNeg,0):'—';
  r.viv.forEach(v=>{o['vc_'+v.i]=(v.est==='fim'?'encerrado ✓ · ':v.est==='run'?'em andamento · ':'')+f(v.cxs)+' cx'});
  o.nCx=r.cx.length;o.gram=ok(r.gram)?f(r.gram,2)+' g':'—';o.gramLbl=r.modo==='porbio'?'gramatura ponderada por kg':'gramatura (média simples)';o.difGram=ok(r.difGram)?(r.difGram>=0?'+':'')+pct(r.difGram):'—';o.gramNeg=r.gramNeg>0?f(r.gramNeg,2)+' g':'não informada';o.pk=ok(r.pk)?f(r.pk,0):'—';o.nBio=r.nBio;
  r.bio.forEach(b=>{o['bg_'+b.i]=ok(b.gr)?f(b.gr,2)+' g':'—';o['bk_'+b.i]=(ok(b.gr)?`${f(b.pk,0)} camarões/kg`:'Informe peso e contagem')+(r.modo==='porbio'?` · lote com ${f(b.cxs)} caixas = ${f(b.kg)} kg`:'')});
  o.eqTot=brl(r.eqTot);o.eqN=f(r.eqN,r.eqN%1?1:0);o.eqKg=ok(r.eqKg)?brl(r.eqKg):'—';o.eqCx=r.cheias>0&&r.eqTot>0?brl(r.eqTot/r.cheias):'—';
  o.mapTxt=r.cap?`Capacidade ${f(r.cap)} caixas (${r.fil} × ${r.col} × ${r.alt}) · ${f(r.noMapa)} no mapa de ${f(r.cheias)} cheias${r.cheias>r.noMapa?' · '+f(r.cheias-r.noMapa)+' lançadas sem posição':''}`:'Informe as medidas da carga para desenhar o mapa.';
- o.kgLiq=ok(r.kgLiq)?f(r.kgLiq)+' kg':'—';o.resSub=`${f(r.cheias)} caixas${ok(r.alvo)?' de '+f(r.alvo):''} · ${ok(r.gram)?f(r.gram,2)+' g':'sem biometria'}${ok(r.valor)?' · '+brl(r.valor):''}`;
+ o.kgLiq=ok(r.kgLiq)?f(r.kgLiq)+' kg':'—';o.resSub=`${f(r.cheias)} caixas${ok(r.alvo)?' de '+f(r.alvo):''} · ${ok(r.gram)?f(r.gram,2)+' g':'sem biometria'}`;
  o.resSub2=ok(r.pctPrev)?`${f(r.kgBru)} kg saíram dos viveiros = ${f(r.pctPrev,0)}% da previsão de ${f(r.prevTot)} kg`:'Sem previsão informada';
  o.locTxt=S.local?`${fmtLoc(S.local)} · ${new Date(S.local.t).toLocaleString('pt-BR')} · ${S.local.motivo||''}`:'Ainda não registrado — é gravado sozinho no 1º lançamento ou ao finalizar.';
  o.stTxt=S.status==='rascunho'?'Em andamento — ainda em edição.':'Finalizada — somente leitura até reabrir.';
@@ -160,13 +160,13 @@ function resVivH(r){if(!r.viv.length)return'<p class="mut">Nenhum viveiro no pla
 function concL(r){return[['Cliente',S.cliente||'—'],['Destino',S.destino||'—'],['Caminhão',[S.placa,S.motorista].filter(Boolean).join(' · ')||'—'],['Caixas previstas / vieram',`${S.cxPrev||'—'} / ${S.cxVieram||'—'}`],['Caixas cheias',f(r.cheias)],['Faltam',ok(r.faltam)?(r.faltam>0?f(r.faltam):'carga fechada'):'—'],['Kg por caixa',f(r.cxKg,2)+(r.sobKg>0?' + '+f(r.sobKg*1000)+' g de sobrepeso':'')],
  ['Kg faturados',ok(r.kgLiq)?f(r.kgLiq):'—'],['Kg saindo do viveiro',ok(r.kgBru)?f(r.kgBru):'—'],['Previsão',ok(r.prevTot)?f(r.prevTot)+' kg':'—'],['Saiu do viveiro vs previsão',ok(r.pctPrev)?pct(r.pctPrev,0):'—'],
  ['Gramatura negociada',r.gramNeg>0?f(r.gramNeg,2)+' g':'—'],['Gramatura apurada',ok(r.gram)?f(r.gram,2)+' g ('+(r.modo==='porbio'?'ponderada':'média simples')+', '+r.nBio+' biom.)':'—'],['Diferença',ok(r.difGram)?(r.difGram>=0?'+':'')+pct(r.difGram):'—'],['Camarões/kg',ok(r.pk)?f(r.pk,0):'—'],['Nº estimado de camarões',ok(r.pecas)?f(r.pecas):'—'],
- ['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],['Preço',ok(r.preco)?brl(r.preco)+'/kg':'—'],['Valor da carga',brl(r.valor)],['Equipe',r.eqTot>0?`${brl(r.eqTot)} (${f(r.eqN,r.eqN%1?1:0)})`:'—'],['Equipe por kg',ok(r.eqKg)?brl(r.eqKg):'—'],
+ ['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],['Equipe',r.eqTot>0?`${brl(r.eqTot)} (${f(r.eqN,r.eqN%1?1:0)})`:'—'],['Equipe por kg',ok(r.eqKg)?brl(r.eqKg):'—'],
  ['Início / fim',ok(r.ini)?hm(r.ini)+(ok(r.fim)?' – '+hm(r.fim)+' ('+f(r.durTot,1)+' h)':' – em andamento'):'—'],['Local',S.local?fmtLoc(S.local):'—']]}
 function mareTxt(){const d=mareDia(S.data);return d?d.ex.map(e=>`${e.tipo} ${hm(e.t)} ${f(e.h,2)} m`).join(' · '):(S.mareTxt||'')}
 function textoResumo(){const r=C();let t=`*Despesca ${dBR(S.data)}${S.hora?' '+S.hora:''}*\n${[S.fazenda,S.cliente,S.destino].filter(Boolean).join(' · ')}\n\n`;
  t+=`Caixas: ${f(r.cheias)} cheias${ok(r.alvo)?' de '+f(r.alvo):''} × ${f(r.cxKg,2)} kg = *${f(r.kgLiq)} kg*${r.sobKg>0?' (+'+f(r.sobKg*1000)+' g/cx de sobrepeso)':''}\nGramatura: ${ok(r.gram)?f(r.gram,2)+' g':'—'} (negociada ${r.gramNeg>0?f(r.gramNeg,2)+' g':'—'}) · ${ok(r.pk)?f(r.pk,0)+'/kg':''}\nMetabissulfito: ${S.meta||'—'}\n\n`;
  r.viv.forEach(v=>{t+=`${v.i+1}. *${v.viv.trim()}*: ${f(v.cxs)} cx = ${f(v.kg)} kg${v.prev>0?' ('+f(v.pct,0)+'% da previsão)':''}${v.ini?' · '+hBR(v.ini)+(v.fim?'–'+hBR(v.fim):''):''}${ok(v.gram)?' · '+f(v.gram,2)+' g':''}\n`});
- const m=mareTxt();if(m)t+=`\nMaré: ${m}`;if(r.eqTot>0)t+=`\nEquipe: ${brl(r.eqTot)}`;if(ok(r.valor))t+=`\nValor: ${brl(r.valor)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
+ const m=mareTxt();if(m)t+=`\nMaré: ${m}`;if(r.eqTot>0)t+=`\nEquipe: ${brl(r.eqTot)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
 async function fotosDe(p){const o={};for(const b of p.bio||[])for(const id of b.fotos||[]){const d=await fotoGet(id);if(d)o[id]=d}return o}
-async function pacote(){const r=C();return{app:'despesca-offline',versao:1,exportado:iso(),aparelho:DEV,despesca:S,fotos:await fotosDe(S),
- resumo:{caixas:r.cheias,kgFaturados:r.kgLiq,kgBruto:r.kgBru,gramatura:ok(r.gram)?+r.gram.toFixed(3):null,modoBiometria:r.modo,valor:ok(r.valor)?+r.valor.toFixed(2):null,equipe:+r.eqTot.toFixed(2),viveiros:r.viv.map(v=>({viveiro:v.viv,ordem:v.i+1,caixas:v.cxs,kg:v.kg,previsaoKg:v.prev||null,inicio:v.ini||null,fim:v.fim||null,gramatura:ok(v.gram)?+v.gram.toFixed(3):null}))}}}
+async function pacote(){const r=C();return{app:'despesca-offline',versao:1,exportado:iso(),aparelho:DEV,despesca:{...S,preco:undefined},fotos:await fotosDe(S),
+ resumo:{caixas:r.cheias,kgFaturados:r.kgLiq,kgBruto:r.kgBru,gramatura:ok(r.gram)?+r.gram.toFixed(3):null,modoBiometria:r.modo,equipe:+r.eqTot.toFixed(2),viveiros:r.viv.map(v=>({viveiro:v.viv,ordem:v.i+1,caixas:v.cxs,kg:v.kg,previsaoKg:v.prev||null,inicio:v.ini||null,fim:v.fim||null,gramatura:ok(v.gram)?+v.gram.toFixed(3):null}))}}}

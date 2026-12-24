@@ -1,6 +1,6 @@
 /* Despesca offline. Página: rede primeiro (até 4 s) e cache se estiver sem sinal. Demais arquivos: cache primeiro.
    Só mexe nos caches "desp-" (o app de Povoamento mora na mesma origem e tem os dele). */
-const V='desp-v4';const ARQ=['./','index.html','manifest.webmanifest','desp-180.png','desp-192.png','desp-512.png','jspdf.min.js','html2canvas.min.js','archivo-600.woff2','archivo-700.woff2','archivo-800.woff2'];
+const V='desp-v5';const ARQ=['./','index.html','manifest.webmanifest','desp-180.png','desp-192.png','desp-512.png','jspdf.min.js','html2canvas.min.js','archivo-600.woff2','archivo-700.woff2','archivo-800.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('desp-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

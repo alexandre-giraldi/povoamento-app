@@ -1,4 +1,4 @@
-const APP_VER='v4 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v5 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -20,7 +20,7 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth(
 const agoraDT=()=>{const d=new Date();return hoje()+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function novo(){return{id:uid('d'),tipo:'despesca',criado:iso(),status:'rascunho',data:hoje(),hora:'',fazenda:'',cliente:'',destino:'',placa:'',motorista:'',resp:'',
- gramNeg:'',preco:'',prevKg:'',cxKg:nstr(cfg.cxKg),sobre:nstr(cfg.sobre),sobreTipo:cfg.sobreTipo||'g',cxPrev:'',cxVieram:'',meta:'',metaObs:'',modoBio:'',
+ gramNeg:'',prevKg:'',cxKg:nstr(cfg.cxKg),sobre:nstr(cfg.sobre),sobreTipo:cfg.sobreTipo||'g',cxPrev:'',cxVieram:'',meta:'',metaObs:'',modoBio:'',
  viv:[],bio:[],cx:[],cam:{fil:String(cfg.cam.fil),col:String(cfg.cam.col),alt:String(cfg.cam.alt)},eq:(cfg.equipe||[]).map(e=>({id:uid('e'),nome:e.nome||'',func:e.func||'',qtd:'1',valor:e.valor||''})),
  ui:{viv:'',bio:''},mareTxt:'',obs:'',lixo:[]}}
 const sobG=(v,t,cx)=>{const pn=x=>parseFloat(String(x==null?'':x).trim().replace(',','.'));const n=pn(v);if(t==='g'||!(n>0))return v;if(t==='kg')return String(Math.round(n*1000));const c=pn(cx);return c>0?String(Math.round(c*n*10)):null};
@@ -179,7 +179,7 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
   const bs=val.filter(x=>x.viv===v.viv);const kgB=ok(cxKg)?cxs*r.bruCx:NaN;return{...v,i,cxs,kg,kgBru:kgB,prev,pct:prev>0&&ok(kgB)?kgB/prev*100:NaN,dur,kgh:ok(dur)&&ok(kg)?kg/dur:NaN,gram:media(bs),nBio:bs.length,area:area(v.viv),est:v.fim?'fim':v.ini?'run':'esp'}});
  const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':'soma dos viveiros';
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
- r.preco=num(S.preco);r.valor=ok(r.preco)&&ok(r.kgLiq)?r.kgLiq*r.preco:NaN;r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
+ r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
  r.eq=S.eq.map((e,i)=>{const q=num(e.qtd),v=num(e.valor);return{...e,i,tot:(ok(q)?q:1)*(ok(v)?v:0)}}).filter(e=>e.nome||e.tot>0||e.func);r.eqTot=r.eq.reduce((s,e)=>s+e.tot,0);r.eqN=r.eq.reduce((s,e)=>s+(ok(num(e.qtd))?num(e.qtd):1),0);r.eqKg=r.kgLiq>0&&r.eqTot>0?r.eqTot/r.kgLiq:NaN;
  const ini=r.viv.map(v=>v.ini?new Date(v.ini).getTime():NaN).filter(ok),fim=r.viv.map(v=>v.fim?new Date(v.fim).getTime():NaN).filter(ok);r.ini=ini.length?Math.min(...ini):NaN;r.fim=fim.length&&fim.length===r.viv.length?Math.max(...fim):NaN;r.durTot=ok(r.ini)&&ok(r.fim)?(r.fim-r.ini)/36e5:NaN;
  const fil=num(S.cam.fil),col=num(S.cam.col),alt=num(S.cam.alt);r.fil=fil>0?Math.min(Math.round(fil),40):0;r.col=col>0?Math.min(Math.round(col),8):0;r.alt=alt>0?Math.round(alt):0;r.cap=r.fil*r.col*r.alt;r.noMapa=r.cx.filter(c=>c.pos).reduce((s,c)=>s+c.nn,0);
