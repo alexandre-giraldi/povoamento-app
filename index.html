@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v28 · 22/12/2026 17:35';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v29 · 24/12/2026';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -212,15 +212,18 @@ function norm(p){const b=novo();for(const k in b)if(p[k]==null)p[k]=b[k];p.nf=Ob
  ['tf','am','pes','plano'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});if(!p.tf.length)p.tf=b.tf;if(!p.am.length)p.am=b.am;
  p.ui=Object.assign({viv:'',tf:p.tf[0].id},p.ui);p.pes=p.pes.filter(x=>x&&(x.g!==''||x.viv));p.status=p.status||'rascunho';if(!Array.isArray(p.lixo))p.lixo=[];return p}
 lista.forEach(norm);
+/* a versão ('alt') só avança quando o conteúdo muda — abrir o app num aparelho desatualizado nunca passa por cima do que os outros lançaram */
+const SIG={},sig=p=>JSON.stringify(p,(k,v)=>k==='alt'||k==='devs'||k==='ui'||k==='criadoPor'?undefined:v);lista.forEach(p=>SIG[p.id]=sig(p));
+const altN=a=>new Date(Math.max(Date.now(),(Date.parse(a)||0)+1)).toISOString();
 let S=null;const UI={plan:null};
 function carregar(id){UI.plan=null;S=lista.find(p=>p.id===id&&!p.excluido)||lista.find(p=>!p.excluido)||null;if(!S){S=novo();lista.unshift(S)}ls.set(KA,S.id)}
 carregar(ls.get(KA,''));
 let tS=null;const salvar=()=>{clearTimeout(tS);tS=setTimeout(salvarJa,200)};
-function salvarJa(){clearTimeout(tS);S.alt=new Date().toISOString();S.devs=S.devs||[];if(typeof DEV!=='undefined'&&!S.devs.some(d=>d.id===DEV.id))S.devs.push({id:DEV.id,email:DEV.email||'',modelo:DEV.modelo,desde:S.alt});if(typeof DEV!=='undefined'&&!S.criadoPor)S.criadoPor=DEV.id;const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
- {const disco=ls.get(KL,[]);disco.forEach(q=>{if(q&&q.id&&!lista.some(x=>x.id===q.id))lista.push(norm(q));else if(q&&q.id&&q.id!==S.id){const k=lista.findIndex(x=>x.id===q.id);if(k>=0&&(q.alt||'')>(lista[k].alt||''))lista[k]=norm(q)}})} /* nunca perde povoamento gravado por outra janela/versão */
- const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));if(typeof syMarca==='function')syMarca(S.id);cab()}
+function salvarJa(){clearTimeout(tS);const mud=sig(S)!==SIG[S.id];if(mud){S.alt=altN(S.alt);SIG[S.id]=sig(S);S.devs=S.devs||[];if(!S.devs.some(d=>d.id===DEV.id))S.devs.push({id:DEV.id,email:DEV.email||'',modelo:DEV.modelo,desde:S.alt});if(!S.criadoPor)S.criadoPor=DEV.id}const i=lista.findIndex(p=>p.id===S.id);if(i<0)lista.unshift(S);else lista[i]=S;
+ {const disco=ls.get(KL,[]);disco.forEach(q=>{if(q&&q.id&&!lista.some(x=>x.id===q.id)){const n=norm(q);lista.push(n);SIG[n.id]=sig(n)}else if(q&&q.id&&q.id!==S.id){const k=lista.findIndex(x=>x.id===q.id);if(k>=0&&(q.alt||'')>(lista[k].alt||'')){lista[k]=norm(q);SIG[q.id]=sig(lista[k])}}})} /* nunca perde povoamento gravado por outra janela/versão */
+ const ok1=ls.set(KL,lista),ok2=ls.set(KC,cfg);document.body.classList.toggle('semSalvar',!(ok1&&ok2));if(mud)syMarca(S.id);cab()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarJa()});
-addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
+addEventListener('storage',e=>{if(e.key!==KL&&e.key!==KC)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();lista=ls.get(KL,[]);lista.forEach(norm);lista.forEach(p=>SIG[p.id]=sig(p));Object.assign(cfg,ls.get(KC,{}));S=lista.find(p=>p.id===S.id)||lista[0]||S;if(!lista.includes(S))lista.unshift(S);render()});addEventListener('pagehide',salvarJa);
 
 /* ===== banco online (Supabase): tudo salva primeiro no aparelho; envia/recebe quando houver internet ===== */
 const SB={u:'https://qdyapwteqgbpvmawmxry.supabase.co/rest/v1/rpc/',k:'sb_publishable_mquPmxRNnfd2bZJAjtv9wQ_ZLWrC-bB'};
@@ -230,12 +233,12 @@ async function rpc(n,b){const ctl=new AbortController(),to=setTimeout(()=>ctl.ab
 let syBusy=false,tSy=null;function syAgenda(ms=4000){clearTimeout(tSy);tSy=setTimeout(()=>sincronizar(false),ms)}
 async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
  if(!navigator.onLine){if(manual)toast('Sem internet: fica guardado no celular e envia sozinho depois');return}
- syBusy=true;cab();try{
+ syBusy=true;cab();try{clearTimeout(tS);salvarJa();
   const vazio=p=>!p.nf.num&&!p.forn&&!p.fazenda&&!(p.pes||[]).length&&!(p.plano||[]).length&&!(p.am||[]).some(x=>x.n||x.g);SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');
   for(let i=0;i<itens.length;i+=15)await rpc('sync_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(itens.slice(i,i+15)))});
   SY.pend=SY.pend.filter(id=>lista.some(p=>p.id===id)&&(!(id in snap)||((lista.find(p=>p.id===id)||{}).alt||'')!==snap[id]));
   const r=await rpc('sync_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde,p_dev:DEV.id,p_info:{modelo:DEV.modelo,plat:PLAT,instalado:STANDALONE,ver:APP_VER,povoamentos:lista.filter(p=>!p.excluido).length}});let mud=0;
-  (r.itens||[]).forEach(q=>{if(!q||!q.id)return;const k=lista.findIndex(x=>x.id===q.id);if(k<0){lista.push(norm(q));mud++}else if(!SY.pend.includes(q.id)&&(q.alt||'')>(lista[k].alt||'')){const eraS=S&&S.id===q.id;lista[k]=norm(q);if(eraS)S=lista[k];mud++}});
+  (r.itens||[]).forEach(q=>{if(!q||!q.id)return;const k=lista.findIndex(x=>x.id===q.id);if(k<0){const nq=norm(q);lista.push(nq);SIG[nq.id]=sig(nq);mud++}else if(!SY.pend.includes(q.id)&&(q.alt||'')>(lista[k].alt||'')){const eraS=S&&S.id===q.id;lista[k]=norm(q);SIG[q.id]=sig(lista[k]);if(eraS)S=lista[k];mud++}});
   SY.desde=r.agora;SY.ult=new Date().toISOString();SY.erro='';SY.ok=true;ls.set(KSY,SY);
   if(mud){ls.set(KL,lista);const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
   if(manual)toast('Sincronizado com o banco ✓'+(mud?' · '+mud+' recebido(s)':''));
@@ -556,7 +559,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='login'){if(b.disabled)return;b.disabled=true;try{await login()}finally{b.disabled=false}return}
  if(a==='logout'){cfg.mp={email:cfg.mp.email};return re()}
  if(a==='atualizar')return atualizarViv(b);
- if(a==='forcar'){if(!navigator.onLine)return toast('Sem internet agora');salvarJa();b.disabled=true;b.textContent='Atualizando…';try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(err){}location.replace(location.pathname+'?v='+Date.now()+'#ajustes');return}
+ if(a==='forcar'){if(!navigator.onLine)return toast('Sem internet agora');salvarJa();b.disabled=true;b.textContent='Atualizando…';try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(r=>!/\/despesca\//.test(r.scope)).map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('povoa-')).map(k=>caches.delete(k)))}catch(err){}location.replace(location.pathname+'?v='+Date.now()+'#ajustes');return}
  if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;return re()}
  if(a==='addViv'){cfg.viv.push({n:'Novo',fz:'',a:'',prep:true});return re()}
 });
