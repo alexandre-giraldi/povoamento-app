@@ -14,13 +14,13 @@ revoke all on public.acessos, public.acesso_aparelhos, public.acesso_nonces, pub
 create or replace function public._cod_norm(p text) returns text language sql immutable set search_path=public as $$ select regexp_replace(upper(coalesce(p,'')),'[^A-Z0-9]','','g') $$;
 create or replace function public._cod_hash(p text) returns text language sql immutable set search_path=public,extensions as $$ select encode(digest('mp-acesso:'||_cod_norm(p),'sha256'),'hex') $$;
 
--- cria um acesso e devolve o código (só aparece esta vez; no banco fica apenas o hash). 12 letras/números = 60 bits, vale 72 h
+-- cria um acesso e devolve o código (só aparece esta vez; no banco fica apenas o hash). 12 letras/números = 60 bits. Não vence sozinho (pedido do Alexandre em 24/12/2026): vale até o administrador bloquear
 create or replace function public._acesso_novo(p_email text, p_nome text, p_apps text[], p_adm boolean, p_por text) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare b bytea:=gen_random_bytes(12); alf text:='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; c text:=''; i int;
 begin
   for i in 0..11 loop c:=c||substr(alf,(get_byte(b,i)%32)+1,1); if i in (3,7) then c:=c||'-'; end if; end loop;
-  insert into acessos(email,nome,adm,apps,codigo_hash,codigo_ate,criado_por) values (lower(trim(p_email)),left(trim(p_nome),60),p_adm,p_apps,_cod_hash(c),now()+interval '72 hours',p_por);
+  insert into acessos(email,nome,adm,apps,codigo_hash,codigo_ate,criado_por) values (lower(trim(p_email)),left(trim(p_nome),60),p_adm,p_apps,_cod_hash(c),now()+interval '100 years',p_por);
   insert into acesso_log(evento,email,det) values ('codigo criado',lower(trim(p_email)),'por '||p_por);
   return c;
 end $$;
