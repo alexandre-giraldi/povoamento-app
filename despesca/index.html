@@ -207,7 +207,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v2 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v3 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -301,8 +301,8 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
  syBusy=true;cab();try{clearTimeout(tS);if(tS)salvarJa();
   /* 1) puxa o que mudou no banco e mescla com o que está no aparelho */
   const r=await rpc('desp_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde,p_dev:DEV.id,p_info:{modelo:DEV.modelo,plat:PLAT,instalado:STANDALONE,ver:'despesca '+APP_VER,despescas:lista.filter(p=>!p.excluido).length}});let mud=0;const sAntes=S&&sig(S);
-  (r.itens||[]).forEach(q=>{if(q&&q.id&&q.tipo==='despesca')mud+=recebe(q)});
-  if(mud){ls.set(KL,lista);const ae=document.activeElement,dig=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);if(S&&sig(S)!==sAntes){if(dig){ae.blur();toast('Atualizado com lançamentos de outro aparelho',3000)}render()}else if(!dig)render()}
+  const tinha=new Set(lista.map(p=>p.id));(r.itens||[]).forEach(q=>{if(q&&q.id&&q.tipo==='despesca')mud+=recebe(q)});const nvs=lista.filter(p=>!tinha.has(p.id)&&!p.excluido&&(p.status||'rascunho')==='rascunho');
+  if(mud){ls.set(KL,lista);const ae=document.activeElement,dig=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);if(S&&sig(S)!==sAntes){if(dig){ae.blur();toast('Atualizado com lançamentos de outro aparelho',3000)}render()}else if(!dig)render();if($('#dlg').open&&$('#dNovo'))abrirLista(true);else if(nvs.length&&SY.desde)toast('Despesca em andamento em outro celular: '+dBR(nvs[0].data)+(nvs[0].cliente?' · '+nvs[0].cliente:'')+(nvs.length>1?' (+'+(nvs.length-1)+')':'')+'. Abra pela lista, no botão do topo.',6000)}
   /* 2) envia o que está pendente neste aparelho */
   SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');let rej=false;
   for(let i=0;i<itens.length;i+=10){const lote=itens.slice(i,i+10),x=await rpc('desp_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(lote))});if(x&&ok(+x.gravados)&&+x.gravados<lote.length)rej=true}
@@ -601,7 +601,7 @@ function render(){$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" clas
  const chave=d=>{const s=d.querySelector('summary');return s&&s.firstChild?s.firstChild.textContent.trim():''},ab=render._t===tab?[...document.querySelectorAll('#app details[open]')].map(chave):[];render._t=tab;
  $('#app').innerHTML=(tab!=='ajustes'?travaH():'')+V[tab]();if(ab.length)document.querySelectorAll('#app details').forEach(d=>{if(ab.includes(chave(d)))d.open=true});upd();cab();aplicaTrava();hidrataFotos();document.querySelectorAll('.hs').forEach(p=>{const v=p.querySelector('.vc.on');if(v)p.scrollLeft+=v.getBoundingClientRect().left-p.getBoundingClientRect().left-60})}
 function ir(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
-addEventListener('online',()=>{cab();syAgenda(1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syAgenda(1500)});setInterval(()=>syAgenda(100),60000);setTimeout(()=>syAgenda(100),2500);addEventListener('offline',cab);
+addEventListener('online',()=>{cab();syAgenda(1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syAgenda(1500)});setInterval(()=>{if(!document.hidden)syAgenda(100)},20000);setTimeout(()=>syAgenda(100),2500);addEventListener('offline',cab);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)});
 $('#bCfg').onclick=()=>ir(tab==='ajustes'?'plano':'ajustes');
 const A=$('#app');
@@ -765,9 +765,10 @@ async function atualizarViv(b){if(!navigator.onLine)return toast('Sem internet �
  catch(err){toast(err.name==='AbortError'?'Internet lenta demais — lista anterior mantida':err instanceof TypeError?'Sem conexão com o Meu Pescado — lista anterior mantida':err.message+' — lista anterior mantida',4500);render()}}
 
 /* ============ agenda de despescas ============ */
-function abrirLista(){salvarJa();const ord=(a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||'').localeCompare(a.criado||'');const ativos=lista.filter(p=>!p.excluido).sort(ord),exc=lista.filter(p=>p.excluido).sort(ord);
+const haQ=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return !ok(m)?'':m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':'em '+dBR(String(t).slice(0,10))};
+function abrirLista(semSync){salvarJa();if(!semSync&&SY.cod&&DEV.email&&navigator.onLine)sincronizar(false);const ord=(a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||'').localeCompare(a.criado||'');const ativos=lista.filter(p=>!p.excluido).sort(ord),exc=lista.filter(p=>p.excluido).sort(ord);
  const nCx=p=>(p.cx||[]).reduce((s,c)=>s+(num(c.n)>0?num(c.n):0),0);
- const item=p=>`<button class="chip ${p.id===S.id?'on':''}" data-open="${esc(p.id)}" style="flex:1"><b>${esc(dBR(p.data))}${p.hora?' '+esc(p.hora):''} · ${esc(p.cliente||'sem cliente')} <span class="mut">${p.status==='finalizado'?'finalizada':'em andamento'}</span></b><span>${esc((p.viv||[]).map(v=>v.viv.trim()).join(' → ')||'sem viveiros')} · ${f(nCx(p))} caixas</span></button>`;
+ const item=p=>`<button class="chip ${p.id===S.id?'on':''}" data-open="${esc(p.id)}" style="flex:1"><b>${esc(dBR(p.data))}${p.hora?' '+esc(p.hora):''} · ${esc(p.cliente||'sem cliente')} <span class="mut">${p.status==='finalizado'?'finalizada':'em andamento'}</span></b><span>${esc((p.viv||[]).map(v=>v.viv.trim()).join(' → ')||'sem viveiros')} · ${f(nCx(p))} caixas</span>${p.alt?`<span style="display:block">${p.criadoPor&&p.criadoPor!==DEV.id?'de outro celular · ':''}${(p.devs||[]).length>1?(p.devs||[]).length+' celulares · ':''}última alteração ${haQ(p.alt)}</span>`:''}</button>`;
  $('#dlgB').innerHTML=`<h2 style="margin:0 0 12px;color:var(--navy);font-family:Archivo,sans-serif">Despescas</h2><button class="btn or w" id="dNovo">+ Nova despesca</button><div style="margin-top:12px">
  ${ativos.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0">${item(p)}${(p.status||'rascunho')==='rascunho'?`<button class="x" data-rm="${esc(p.id)}" style="flex:none">Excluir</button>`:`<button class="x" data-lock="1" style="flex:none;opacity:.6">Fechada</button>`}</div>`).join('')||'<p class="mut">Nenhuma despesca ativa.</p>'}</div>
  ${exc.length?`<details style="margin-top:12px"><summary class="sum" style="font-size:16px">Excluídas <span class="mut" style="margin-left:auto;margin-right:8px">${exc.length}</span></summary><p class="mut">Ficam guardadas e podem ser restauradas.</p>${exc.map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.85">${item(p).replace('data-open','data-ver')}<button class="btn lt" data-rest="${esc(p.id)}" style="flex:none;min-height:44px">Restaurar</button></div>`).join('')}</details>`:''}

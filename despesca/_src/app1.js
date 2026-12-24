@@ -1,4 +1,4 @@
-const APP_VER='v2 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v3 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -86,8 +86,8 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
  syBusy=true;cab();try{clearTimeout(tS);if(tS)salvarJa();
   /* 1) puxa o que mudou no banco e mescla com o que está no aparelho */
   const r=await rpc('desp_listar',{p_codigo:SY.cod,p_email:DEV.email,p_desde:SY.desde,p_dev:DEV.id,p_info:{modelo:DEV.modelo,plat:PLAT,instalado:STANDALONE,ver:'despesca '+APP_VER,despescas:lista.filter(p=>!p.excluido).length}});let mud=0;const sAntes=S&&sig(S);
-  (r.itens||[]).forEach(q=>{if(q&&q.id&&q.tipo==='despesca')mud+=recebe(q)});
-  if(mud){ls.set(KL,lista);const ae=document.activeElement,dig=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);if(S&&sig(S)!==sAntes){if(dig){ae.blur();toast('Atualizado com lançamentos de outro aparelho',3000)}render()}else if(!dig)render()}
+  const tinha=new Set(lista.map(p=>p.id));(r.itens||[]).forEach(q=>{if(q&&q.id&&q.tipo==='despesca')mud+=recebe(q)});const nvs=lista.filter(p=>!tinha.has(p.id)&&!p.excluido&&(p.status||'rascunho')==='rascunho');
+  if(mud){ls.set(KL,lista);const ae=document.activeElement,dig=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);if(S&&sig(S)!==sAntes){if(dig){ae.blur();toast('Atualizado com lançamentos de outro aparelho',3000)}render()}else if(!dig)render();if($('#dlg').open&&$('#dNovo'))abrirLista(true);else if(nvs.length&&SY.desde)toast('Despesca em andamento em outro celular: '+dBR(nvs[0].data)+(nvs[0].cliente?' · '+nvs[0].cliente:'')+(nvs.length>1?' (+'+(nvs.length-1)+')':'')+'. Abra pela lista, no botão do topo.',6000)}
   /* 2) envia o que está pendente neste aparelho */
   SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');let rej=false;
   for(let i=0;i<itens.length;i+=10){const lote=itens.slice(i,i+10),x=await rpc('desp_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(lote))});if(x&&ok(+x.gravados)&&+x.gravados<lote.length)rej=true}
