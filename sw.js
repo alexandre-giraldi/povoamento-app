@@ -1,7 +1,7 @@
 /* Povoamento offline — v10
    Página: rede primeiro (até 4 s) e cache se estiver sem sinal → com internet sempre abre a versão mais nova.
    Demais arquivos: cache primeiro. Versão nova do SW entra sozinha (skipWaiting) — os dados ficam no aparelho e não são afetados. */
-const V='povoa-v30';const ARQ=['./','index.html','manifest.webmanifest','mp-logo-180.png','mp-logo-192.png','mp-logo-512.png','jspdf.min.js','html2canvas.min.js','archivo-600.woff2','archivo-700.woff2','archivo-800.woff2'];
+const V='povoa-v31';const ARQ=['./','index.html','manifest.webmanifest','mp-logo-180.png','mp-logo-192.png','mp-logo-512.png','jspdf.min.js','html2canvas.min.js','archivo-600.woff2','archivo-700.woff2','archivo-800.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('povoa-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

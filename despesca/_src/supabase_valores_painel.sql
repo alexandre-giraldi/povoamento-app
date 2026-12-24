@@ -8,7 +8,7 @@ alter table public.desp_valores enable row level security;
 alter table public.desp_valores_hist enable row level security;
 alter table public.desp_painel enable row level security;
 revoke all on public.desp_fin_users, public.desp_valores, public.desp_valores_hist, public.desp_painel from anon, authenticated;
-insert into public.desp_fin_users(email,adm) values ('giraldi.maricanes@gmail.com',true) on conflict (email) do nothing;
+-- administrador: cadastrado direto no banco (o e-mail não fica no repositório público)
 -- preços digitados nas versões antigas vão para a tabela protegida (o histórico original não é tocado)
 insert into public.desp_valores(id,preco,alt,por_email) select id,dados->>'preco',coalesce(alt,''),por_email from public.despescas where coalesce(dados->>'preco','')<>'' on conflict (id) do nothing;
 

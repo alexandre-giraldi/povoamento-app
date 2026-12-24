@@ -1,4 +1,4 @@
-const APP_VER='v8 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v9 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -61,9 +61,9 @@ function hidrataFotos(raiz){(raiz||document).querySelectorAll('img[data-foto]').
 /* ===== banco online (Supabase) — mesmo projeto do app de Povoamento, tabelas próprias da Despesca ===== */
 const SB={u:'https://qdyapwteqgbpvmawmxry.supabase.co/rest/v1/rpc/',k:'sb_publishable_mquPmxRNnfd2bZJAjtv9wQ_ZLWrC-bB'};
 const KSY='mp_desp_sync_v1';let SY=Object.assign({cod:'',pend:[],ult:'',desde:null,erro:'',ok:false},ls.get(KSY,{}));if(!Array.isArray(SY.pend))SY.pend=[];
-if(!SY.cod){const o=ls.get('mp_sync_v1',{})||{};if(o.cod){SY.cod=o.cod;SY.pend=lista.map(p=>p.id);ls.set(KSY,SY)}}
 function syMarca(id){if(id&&SY.cod&&!SY.pend.includes(id)){SY.pend.push(id);ls.set(KSY,SY)}if(SY.cod)syAgenda(5000)}
-async function rpc(n,b,ms=25000){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(SB.u+n,{method:'POST',headers:{apikey:SB.k,'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store',signal:ctl.signal});const t=await r.text();if(!r.ok)throw new Error(r.status===401?'código ou e-mail não autorizado':r.status===404?'banco da Despesca ainda não ativado':'erro '+r.status);return JSON.parse(t)}finally{clearTimeout(to)}}
+const AC_APP='desp';
+//@@ACESSO@@
 let syBusy=false,tSy=null;function syAgenda(ms=4000){clearTimeout(tSy);tSy=setTimeout(()=>sincronizar(false),ms)}
 const vazio=p=>!p.cliente&&!p.fazenda&&!(p.viv||[]).length&&!(p.cx||[]).length&&!(p.bio||[]).some(b=>b.g||b.n||(b.fotos||[]).length);
 /* Mescla duas versões da mesma despesca (este aparelho × banco): campos simples = vence a mais nova; caixas, biometrias, equipe e viveiros = união por id.
@@ -85,7 +85,7 @@ function recebe(q){q=norm(q);const k=lista.findIndex(x=>x.id===q.id);if(k<0){lis
  if(sm===sig(loc)){if(sobe&&(q.alt||'')>=(loc.alt||''))loc.alt=altN(q.alt);return 0}
  if(loc.preco&&!m.preco)m.preco=loc.preco;
  m.alt=sobe?altN((q.alt||'')>(loc.alt||'')?q.alt:loc.alt):q.alt;lista[k]=m;SIG[m.id]=sm;if(S&&S.id===m.id)S=m;return 1}
-async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
+async function sincronizar(manual){if(syBusy||!AC||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
  if(!navigator.onLine){if(manual)toast('Sem internet: fica guardado no celular e envia sozinho depois');return}
  syBusy=true;cab();try{clearTimeout(tS);if(tS)salvarJa();
   /* 1) puxa o que mudou no banco e mescla com o que está no aparelho */
@@ -137,7 +137,7 @@ function fzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=nT(v.n).repla
 function puxaPrev(p){if(p.excluido||p.status!=='rascunho'||!cfg.painel)return false;let m=false;p.viv.forEach(v=>{if(v.ini||v.fim||p.cx.some(c=>c.viv===v.viv))return;if(v.mp&&(p.data<hoje()||v.mp.t>=cfg.painel.t))return;
   const c=vivCad(v.viv);if(!c||!(c.kg>0))return;if(v.mp&&v.mp.kg===c.kg&&v.mp.g===c.g&&v.mp.pop===c.pop&&v.mp.d===c.d)return;v.mp={kg:c.kg,g:c.g,pop:c.pop,d:c.d,lote:c.lote,t:cfg.painel.t};m=true});return m}
 let pnBusy=false,pnUlt=0;
-async function painelSync(){if(pnBusy||!navigator.onLine||Date.now()-pnUlt<6e4)return;pnBusy=true;pnUlt=Date.now();
+async function painelSync(){if(!AC||pnBusy||!navigator.onLine||Date.now()-pnUlt<6e4)return;pnBusy=true;pnUlt=Date.now();
  try{if(cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now())await atualizarViv(null);
   if(SY.cod&&DEV.email){const env=cfg.painel&&cfg.painel.meu?{t:cfg.painel.t,viv:cfg.viv.filter(v=>v.kg!=null).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:v.prep,kg:v.kg,g:v.g,pop:v.pop,d:v.d,lote:v.lote}))}:null;
    const r=await rpc('desp_painel_sync',{p_codigo:SY.cod,p_email:DEV.email,p_dados:env});if(env&&cfg.painel)cfg.painel.meu=false;if(aplicaPainel(r))rendSuave();else salvarJa()}

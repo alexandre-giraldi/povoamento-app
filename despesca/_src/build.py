@@ -1,6 +1,13 @@
-import re,json,shutil,os
+import re,json,shutil,os,hashlib,base64
+def csp(h):
+    """só roda o script desta página (pelo hash) e só fala com os endereços listados"""
+    h=re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>','',h)
+    sc=re.findall(r'<script>(.*?)</script>',h,re.S);assert len(sc)==1
+    x=base64.b64encode(hashlib.sha256(sc[0].encode()).digest()).decode()
+    c=f"default-src 'none'; script-src 'self' 'sha256-{x}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    return h.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+c+'">',1)
 SRC='/home/claude/povoamento-app/index.html';OUT='/home/claude/povoamento-app/despesca'
-L=open(SRC).read().split('\n')
+_p=open(SRC).read();_i=_p.index('/*ACESSO>*/');_j=_p.index('/*<ACESSO*/');_p=_p[:_i]+'/*ACESSO>*/\n'+open('acesso.js').read()+_p[_j:];open(SRC,'w').write(csp(_p));L=open(SRC).read().split('\n')
 def ln(a,b,first=None,last=None):
     seg=L[a-1:b]
     if first: assert seg[0].startswith(first),(a,seg[0][:60])
@@ -19,7 +26,7 @@ plat=bloco('const UA=','const PLAT_NOME',11);lsl=bloco('const ls=','const ls=',1
 dev=bloco("const KD=",' const loc=await pegaLocal()',7)
 util=bloco('const $=','function toast',14)
 js=open('app1.js').read()+open('app2.js').read()+open('app3.js').read()
-js=js.replace('//@@LS@@',lsl).replace('//@@DEV@@',dev).replace('//@@UTIL@@',util)
+js=js.replace('//@@LS@@',lsl).replace('//@@DEV@@',dev).replace('//@@UTIL@@',util).replace('//@@ACESSO@@',open('acesso.js').read())
 assert '@@' not in js
 head='''<!DOCTYPE html>
 <html lang="pt-BR">
@@ -39,7 +46,7 @@ head='''<!DOCTYPE html>
 <meta name="claude:search" content="Aplicativo de campo offline para despesca de camarão: programação e ordem dos viveiros, caixas da carga, mapa do caminhão, biometrias com foto, equipe, maré do dia e relatório.">
 '''
 html=head+css1+'\n</head>\n<body>\n'+css2.replace('</style>',open('extra.css').read()+'</style>')+'\n'+hdr+'\n\n<script>\n{\n'+plat+'\n'+js+'</script>\n</body>\n</html>\n'
-os.makedirs(OUT,exist_ok=True);open(OUT+'/index.html','w').write(html)
+os.makedirs(OUT,exist_ok=True);open(OUT+'/index.html','w').write(csp(html))
 for f in ['jspdf.min.js','html2canvas.min.js','archivo-600.woff2','archivo-700.woff2','archivo-800.woff2']: shutil.copy('/home/claude/povoamento-app/'+f,OUT+'/'+f)
 ver=re.search(r"const APP_VER='v(\d+)",js).group(1)
 open(OUT+'/sw.js','w').write('''/* Despesca offline. Página: rede primeiro (até 4 s) e cache se estiver sem sinal. Demais arquivos: cache primeiro.
