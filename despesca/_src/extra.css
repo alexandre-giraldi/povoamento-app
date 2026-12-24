@@ -24,3 +24,9 @@
 #rel .mapa{display:grid;gap:2px;max-width:330px}#rel .mapa div{border:1px solid #C9D6E4;font-size:8.5px;text-align:center;padding:2px 1px;min-height:20px;border-radius:3px}
 #fv img{width:100%;border-radius:12px;display:block}
 .cel{white-space:nowrap}.cel>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+.cel .alt{font-size:17px;font-family:Archivo,sans-serif;font-weight:800;line-height:1.1}.cel.sel{outline:3px solid #0A2340;outline-offset:-1px;background-image:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28))}
+.mk{border:0;background:var(--tl);color:var(--navy);border-radius:8px;min-height:40px;font-weight:800;font-size:14px;padding:0}
+.mbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;background:#fff;border:2px solid var(--navy);border-radius:16px;padding:10px;margin-top:10px;box-shadow:0 8px 24px rgba(10,35,64,.18)}
+.mal{display:grid;grid-template-columns:52px 52px minmax(56px,.6fr) 1fr;gap:8px;margin-top:8px;align-items:stretch}.mal input,.mal select{min-height:48px;margin:0;width:100%;text-align:center}.mal .btn{min-height:48px;padding:4px 10px;font-size:15px}
+.tp{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.tpc{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;font-size:14px}.tpc i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.6)}.tpc b{font-size:17px;font-family:Archivo,sans-serif}

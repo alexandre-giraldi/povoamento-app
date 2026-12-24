@@ -1,11 +1,11 @@
-const APP_VER='v7 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v8 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
 const iso=()=>new Date().toISOString();
 async function marcaLocal(motivo,quieto){const loc=await pegaLocal();if(!loc){if(!quieto)toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);salvarJa();if(tab==='resumo')upd();if(!quieto)toast('Local registrado ('+loc.prec+' m)')}
 const travado=()=>S&&S.status!=='rascunho';
-const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','regLocal','togMeta']);
+const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','mSel','mCel','mLin','mCol','mTudo','mPasso','mIgual','mCarga','mSepara','mVazia','mNova','mRen','regLocal','togMeta']);
 const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* app público: sem dados de nenhuma fazenda. Se o app de Povoamento já foi usado neste navegador, aproveita os viveiros e o login de lá. */
@@ -22,12 +22,12 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function novo(){return{id:uid('d'),tipo:'despesca',criado:iso(),status:'rascunho',data:hoje(),hora:'',fazenda:'',cliente:'',destino:'',placa:'',motorista:'',resp:'',
  gramNeg:'',prevKg:'',cxKg:nstr(cfg.cxKg),sobre:nstr(cfg.sobre),sobreTipo:cfg.sobreTipo||'g',cxPrev:'',cxVieram:'',meta:'',metaObs:'',modoBio:'',
  viv:[],bio:[],cx:[],cam:{fil:String(cfg.cam.fil),col:String(cfg.cam.col),alt:String(cfg.cam.alt)},eq:(cfg.equipe||[]).map(e=>({id:uid('e'),nome:e.nome||'',func:e.func||'',qtd:'1',valor:e.valor||''})),
- ui:{viv:'',bio:''},mareTxt:'',obs:'',lixo:[]}}
+ sepMode:'viv',seps:[],ui:{viv:'',bio:'',sep:''},mareTxt:'',obs:'',lixo:[]}}
 const sobG=(v,t,cx)=>{const pn=x=>parseFloat(String(x==null?'':x).trim().replace(',','.'));const n=pn(v);if(t==='g'||!(n>0))return v;if(t==='kg')return String(Math.round(n*1000));const c=pn(cx);return c>0?String(Math.round(c*n*10)):null};
 function sobMig(o,cx){if(o.sobreTipo==='g')return;const g=sobG(o.sobre,o.sobreTipo,cx);if(g===null)return;o.sobre=g;o.sobreTipo='g'}
 sobMig(cfg,cfg.cxKg);
 function norm(p){sobMig(p,p.cxKg);const b=novo();for(const k in b)if(p[k]==null)p[k]=b[k];['viv','bio','cx','eq','lixo'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});
- p.cam=Object.assign({fil:'10',col:'4',alt:'5'},p.cam);p.ui=Object.assign({viv:'',bio:''},p.ui);p.status=p.status||'rascunho';p.tipo='despesca';
+ p.cam=Object.assign({fil:'10',col:'4',alt:'5'},p.cam);p.ui=Object.assign({viv:'',bio:'',sep:''},p.ui);if(!Array.isArray(p.seps))p.seps=[];p.seps=p.seps.map(String);p.status=p.status||'rascunho';p.tipo='despesca';
  p.viv=p.viv.filter(v=>v&&typeof v==='object'&&v.viv!=null&&String(v.viv).trim());p.viv.forEach(v=>{v.viv=String(v.viv)});p.bio=p.bio.filter(x=>x&&typeof x==='object');p.bio.forEach(x=>{if(!Array.isArray(x.fotos))x.fotos=[];x.fotos=x.fotos.map(String);if(!x.id)x.id=uid('b');x.viv=String(x.viv||'')});
  p.cx=p.cx.filter(x=>x&&typeof x==='object'&&x.viv!=null);p.cx.forEach(x=>{if(!x.id)x.id=uid('c');x.viv=String(x.viv);x.n=String(x.n??'');x.pos=String(x.pos||'');x.bio=String(x.bio||'')});p.eq=p.eq.filter(x=>x&&typeof x==='object');p.eq.forEach(x=>{if(!x.id)x.id=uid('e')});p.lixo=p.lixo.filter(x=>x&&x.item&&x.tipo);return p}
 lista=lista.filter(p=>p&&p.id);lista.forEach(norm);
