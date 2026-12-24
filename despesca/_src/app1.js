@@ -1,4 +1,4 @@
-const APP_VER='v5 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v6 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -32,7 +32,7 @@ function norm(p){sobMig(p,p.cxKg);const b=novo();for(const k in b)if(p[k]==null)
  p.cx=p.cx.filter(x=>x&&typeof x==='object'&&x.viv!=null);p.cx.forEach(x=>{if(!x.id)x.id=uid('c');x.viv=String(x.viv);x.n=String(x.n??'');x.pos=String(x.pos||'');x.bio=String(x.bio||'')});p.eq=p.eq.filter(x=>x&&typeof x==='object');p.eq.forEach(x=>{if(!x.id)x.id=uid('e')});p.lixo=p.lixo.filter(x=>x&&x.item&&x.tipo);return p}
 lista=lista.filter(p=>p&&p.id);lista.forEach(norm);
 /* 'alt' (versão) só avança quando o conteúdo muda — abrir o app num aparelho desatualizado nunca passa por cima do que os outros lançaram */
-const SIG={},sig=p=>JSON.stringify(p,(k,v)=>k==='alt'||k==='devs'||k==='ui'||k==='criadoPor'?undefined:v);lista.forEach(p=>SIG[p.id]=sig(p));
+const SIG={},sig=p=>JSON.stringify(p,(k,v)=>k==='alt'||k==='preco'||k==='devs'||k==='ui'||k==='criadoPor'?undefined:v);lista.forEach(p=>SIG[p.id]=sig(p));
 const altN=a=>new Date(Math.max(Date.now(),(Date.parse(a)||0)+1)).toISOString();
 let S=null;
 function carregar(id){S=lista.find(p=>p.id===id&&!p.excluido)||lista.find(p=>!p.excluido)||null;if(!S){S=novo();lista.unshift(S)}ls.set(KA,S.id)}
@@ -83,6 +83,7 @@ function recebe(q){q=norm(q);const k=lista.findIndex(x=>x.id===q.id);if(k<0){lis
  const loc=lista[k],sq=sig(q);if(sig(loc)===sq){if((q.alt||'')>(loc.alt||''))loc.alt=q.alt;return 0}
  const m=mescla(loc,q),sm=sig(m),sobe=sm!==sq;if(sobe&&!SY.pend.includes(q.id))SY.pend.push(q.id);
  if(sm===sig(loc)){if(sobe&&(q.alt||'')>=(loc.alt||''))loc.alt=altN(q.alt);return 0}
+ if(loc.preco&&!m.preco)m.preco=loc.preco;
  m.alt=sobe?altN((q.alt||'')>(loc.alt||'')?q.alt:loc.alt):q.alt;lista[k]=m;SIG[m.id]=sm;if(S&&S.id===m.id)S=m;return 1}
 async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
  if(!navigator.onLine){if(manual)toast('Sem internet: fica guardado no celular e envia sozinho depois');return}
@@ -95,6 +96,7 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
   SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');let rej=false;
   for(let i=0;i<itens.length;i+=10){const lote=itens.slice(i,i+10),x=await rpc('desp_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(lote))});if(x&&ok(+x.gravados)&&+x.gravados<lote.length)rej=true}
   SY.pend=SY.pend.filter(id=>lista.some(p=>p.id===id)&&(!(id in snap)||((lista.find(p=>p.id===id)||{}).alt||'')!==snap[id]));
+  await valSync();
   SY.desde=rej?null:r.agora;SY.ult=iso();SY.erro='';SY.ok=true;ls.set(KSY,SY);if(rej)syAgenda(1500);
   /* 3) fotos pendentes: uma falha não trava as outras */
   let fp=[],falhas=0,env=0;try{fp=(await fotoAll()).filter(x=>x&&x.d&&!x.up)}catch(e){}
@@ -103,6 +105,44 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
   if(manual)toast('Sincronizado com o banco ✓'+(mud?' · '+mud+' atualizada(s)':'')+(falhas?' · '+falhas+' foto(s) ficaram para depois':''),3000);
  }catch(e){SY.erro=e.name==='AbortError'?'internet lenta (tenta de novo sozinho)':String(e.message||e);SY.ok=false;ls.set(KSY,SY);if(manual)toast('Não sincronizou: '+SY.erro,3500)}
  finally{syBusy=false;cab();if(tab==='ajustes'&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render()}}
+/* ===== valores (preço / faturamento): guardados à parte da despesca. O banco só entrega para e-mail autorizado + senha de valores ===== */
+const KF='mp_desp_val_v1';let FIN=Object.assign({ok:false,adm:false,chave:'',v:{},pend:[]},ls.get(KF,{}));if(!FIN.v||typeof FIN.v!=='object')FIN.v={};if(!Array.isArray(FIN.pend))FIN.pend=[];
+const finZera=()=>{FIN={ok:false,adm:false,chave:'',v:{},pend:[]};ls.set(KF,FIN)};
+const precoDe=p=>!FIN.ok?'':FIN.v[p.id]?FIN.v[p.id].preco||'':p.preco||'';
+function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:String(x).trim(),alt:altN(a&&a.alt)};if(!FIN.pend.includes(S.id))FIN.pend.push(S.id);ls.set(KF,FIN);syAgenda(3000)}
+const finMsg=s=>({sem_acesso:'Este e-mail não está liberado para ver valores',errada:'Senha de valores incorreta',bloqueado:'Muitas tentativas — aguarde 15 minutos',curta:'Crie uma senha com pelo menos 6 caracteres',sem_senha:'Entre de novo e crie sua senha de valores'}[s]||'Não liberado');
+let valBusy=false;
+async function valSync(){if(!FIN.ok||!SY.cod||!DEV.email||!navigator.onLine||valBusy)return;valBusy=true;
+ try{const env=FIN.pend.filter(id=>FIN.v[id]).slice(0,200).map(id=>({id,preco:FIN.v[id].preco,alt:FIN.v[id].alt}));
+  const r=await rpc('desp_valores_sync',{p_codigo:SY.cod,p_email:DEV.email,p_chave:FIN.chave,p_itens:env});if(!FIN.ok)return;
+  if(r.st==='bloqueado')return;if(r.st!=='ok'){finZera();toast(finMsg(r.st),4000);render();return}
+  let mud=0;FIN.adm=!!r.adm;(r.itens||[]).forEach(x=>{const a=FIN.v[x.id];if(!a||(x.alt||'')>(a.alt||'')){if(!a||a.preco!==(x.preco||''))mud++;FIN.v[x.id]={preco:x.preco||'',alt:x.alt||''}}});
+  lista.forEach(p=>{if(p.preco&&!FIN.v[p.id]){FIN.v[p.id]={preco:String(p.preco),alt:p.alt||iso()};FIN.pend.push(p.id);mud++}});
+  FIN.pend=FIN.pend.filter(id=>{const e=env.find(x=>x.id===id);return !e||e.alt!==(FIN.v[id]||{}).alt});ls.set(KF,FIN);
+  if(mud){const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render();else upd()}
+ }catch(e){}finally{valBusy=false}}
+
+/* ===== painel do Meu Pescado: biomassa e biometria atuais de cada viveiro (só leitura) ===== */
+const nT=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const vivCad=n=>cfg.viv.find(v=>v.n===n)||cfg.viv.find(v=>nT(v.n)===nT(n));
+const gTx=g=>f(g,g<0.1?3:2)+' g';
+function painelTx(m,cur){if(!m)return'';const p=[];if(m.kg>0)p.push(f(m.kg,m.kg<10?1:0)+' kg');if(m.g>0)p.push(gTx(m.g)+(m.d&&!cur?' (biometria de '+dBR(m.d).slice(0,5)+')':''));if(m.pop>0&&!cur)p.push(f(m.pop)+' un');return p.join(' · ')}
+/* troca atômica da lista + previsão. O número acompanha o painel até a despesca do viveiro começar; daí em diante fica congelado como a previsão daquele dia */
+function aplicaPainel(d){if(!d||!Array.isArray(d.viv)||!d.viv.length||!d.t||(cfg.painel&&cfg.painel.t>=d.t))return false;
+ const nv=d.viv.filter(t=>t&&t.n).map(t=>{const old=cfg.viv.find(v=>nT(v.n)===nT(t.n));return{n:old?old.n:String(t.n),fz:old&&old.fz?old.fz:String(t.fz||''),a:t.a||(old?old.a:''),prep:!!t.prep,kg:+t.kg||0,g:+t.g||0,pop:+t.pop||0,d:String(t.d||''),lote:String(t.lote||'')}});
+ const extra=cfg.viv.filter(v=>!nv.some(x=>nT(x.n)===nT(v.n))&&lista.some(q=>q.viv.some(p=>p.viv===v.n))).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:true}));
+ cfg.viv=nv.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=d.t;cfg.painel={t:d.t};
+ fzCompleta();lista.forEach(p=>{if(puxaPrev(p)&&p!==S){p.alt=altN(p.alt);SIG[p.id]=sig(p);syMarca(p.id)}});salvarJa();return true}
+function fzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=nT(v.n).replace(/[\d-].*$/,'');const s=new Set(cfg.viv.filter(x=>x.fz&&nT(x.n).replace(/[\d-].*$/,'')===pre).map(x=>x.fz));if(pre&&s.size===1)v.fz=[...s][0]})}
+function puxaPrev(p){if(p.excluido||p.status!=='rascunho'||!cfg.painel)return false;let m=false;p.viv.forEach(v=>{if(v.ini||v.fim||p.cx.some(c=>c.viv===v.viv))return;if(v.mp&&(p.data<hoje()||v.mp.t>=cfg.painel.t))return;
+  const c=vivCad(v.viv);if(!c||!(c.kg>0))return;if(v.mp&&v.mp.kg===c.kg&&v.mp.g===c.g&&v.mp.pop===c.pop&&v.mp.d===c.d)return;v.mp={kg:c.kg,g:c.g,pop:c.pop,d:c.d,lote:c.lote,t:cfg.painel.t};m=true});return m}
+let pnBusy=false,pnUlt=0;
+async function painelSync(){if(pnBusy||!navigator.onLine||Date.now()-pnUlt<6e4)return;pnBusy=true;pnUlt=Date.now();
+ try{if(cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now())await atualizarViv(null);
+  if(SY.cod&&DEV.email){const env=cfg.painel&&cfg.painel.meu?{t:cfg.painel.t,viv:cfg.viv.filter(v=>v.kg!=null).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:v.prep,kg:v.kg,g:v.g,pop:v.pop,d:v.d,lote:v.lote}))}:null;
+   const r=await rpc('desp_painel_sync',{p_codigo:SY.cod,p_email:DEV.email,p_dados:env});if(env&&cfg.painel)cfg.painel.meu=false;if(aplicaPainel(r))rendSuave();else salvarJa()}
+ }catch(e){}finally{pnBusy=false}}
+function rendSuave(){const ae=document.activeElement;if($('#app').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))upd();else render()}
 const syStatus=()=>!SY.cod?'':syBusy?'☁ …':SY.pend.length?'☁ '+SY.pend.length:SY.ok?'☁ ✓':'☁ !';
 
 /* ============ util ============ */
@@ -175,11 +215,12 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  const media=L=>{if(!L.length)return NaN;if(r.modo==='porbio'){const comKg=L.filter(b=>b.kg>0);if(comKg.length){const k=comKg.reduce((s,b)=>s+b.kg,0);return comKg.reduce((s,b)=>s+b.gr*b.kg,0)/k}}return L.reduce((s,b)=>s+b.gr,0)/L.length};
  r.gram=media(val);r.gramSimples=val.length?val.reduce((s,b)=>s+b.gr,0)/val.length:NaN;r.pk=ok(r.gram)?1000/r.gram:NaN;r.nBio=val.length;
  r.gramNeg=num(S.gramNeg);r.difGram=ok(r.gram)&&r.gramNeg>0?(r.gram/r.gramNeg-1)*100:NaN;
- r.viv=S.viv.map((v,i)=>{const cxs=r.cx.filter(c=>c.viv===v.viv).reduce((s,c)=>s+c.nn,0);const kg=ok(cxKg)?cxs*cxKg:NaN,prev=num(v.prevKg);const a=v.ini?new Date(v.ini).getTime():NaN,b=v.fim?new Date(v.fim).getTime():NaN;const dur=ok(a)&&ok(b)&&b>a?(b-a)/36e5:NaN;
-  const bs=val.filter(x=>x.viv===v.viv);const kgB=ok(cxKg)?cxs*r.bruCx:NaN;return{...v,i,cxs,kg,kgBru:kgB,prev,pct:prev>0&&ok(kgB)?kgB/prev*100:NaN,dur,kgh:ok(dur)&&ok(kg)?kg/dur:NaN,gram:media(bs),nBio:bs.length,area:area(v.viv),est:v.fim?'fim':v.ini?'run':'esp'}});
- const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':'soma dos viveiros';
+ r.viv=S.viv.map((v,i)=>{const cxs=r.cx.filter(c=>c.viv===v.viv).reduce((s,c)=>s+c.nn,0);const kg=ok(cxKg)?cxs*cxKg:NaN,man=num(v.prevKg)>0,prev=man?num(v.prevKg):v.mp&&v.mp.kg>0?v.mp.kg:NaN;const a=v.ini?new Date(v.ini).getTime():NaN,b=v.fim?new Date(v.fim).getTime():NaN;const dur=ok(a)&&ok(b)&&b>a?(b-a)/36e5:NaN;
+  const bs=val.filter(x=>x.viv===v.viv);const kgB=ok(cxKg)?cxs*r.bruCx:NaN;return{...v,i,cxs,kg,kgBru:kgB,prev,man,pct:prev>0&&ok(kgB)?kgB/prev*100:NaN,dur,kgh:ok(dur)&&ok(kg)?kg/dur:NaN,gram:media(bs),nBio:bs.length,area:area(v.viv),est:v.fim?'fim':v.ini?'run':'esp'}});
+ const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':r.viv.some(v=>v.prev>0&&!v.man)?(r.viv.some(v=>v.man)?'painel + digitada':'painel Meu Pescado'):'soma dos viveiros';
+ {const L=r.viv.filter(v=>v.mp&&v.mp.g>0&&v.prev>0),k=L.reduce((s,v)=>s+v.prev,0);r.gramPn=k>0?L.reduce((s,v)=>s+v.prev,0)/L.reduce((s,v)=>s+v.prev/v.mp.g,0):NaN}
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
- r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
+ r.preco=num(precoDe(S));r.valor=ok(r.preco)&&ok(r.kgLiq)?r.kgLiq*r.preco:NaN;r.valPrev=ok(r.preco)&&ok(r.prevTot)?r.prevTot*r.preco:NaN;r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
  r.eq=S.eq.map((e,i)=>{const q=num(e.qtd),v=num(e.valor);return{...e,i,tot:(ok(q)?q:1)*(ok(v)?v:0)}}).filter(e=>e.nome||e.tot>0||e.func);r.eqTot=r.eq.reduce((s,e)=>s+e.tot,0);r.eqN=r.eq.reduce((s,e)=>s+(ok(num(e.qtd))?num(e.qtd):1),0);r.eqKg=r.kgLiq>0&&r.eqTot>0?r.eqTot/r.kgLiq:NaN;
  const ini=r.viv.map(v=>v.ini?new Date(v.ini).getTime():NaN).filter(ok),fim=r.viv.map(v=>v.fim?new Date(v.fim).getTime():NaN).filter(ok);r.ini=ini.length?Math.min(...ini):NaN;r.fim=fim.length&&fim.length===r.viv.length?Math.max(...fim):NaN;r.durTot=ok(r.ini)&&ok(r.fim)?(r.fim-r.ini)/36e5:NaN;
  const fil=num(S.cam.fil),col=num(S.cam.col),alt=num(S.cam.alt);r.fil=fil>0?Math.min(Math.round(fil),40):0;r.col=col>0?Math.min(Math.round(col),8):0;r.alt=alt>0?Math.round(alt):0;r.cap=r.fil*r.col*r.alt;r.noMapa=r.cx.filter(c=>c.pos).reduce((s,c)=>s+c.nn,0);
@@ -190,6 +231,7 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  if(ok(r.difGram)&&r.difGram<-(num(cfg.tolGram)||0))A('b',`Gramatura ${f(r.gram,2)} g está ${f(-r.difGram,1)}% abaixo da negociada (${f(r.gramNeg,2)} g)`,'bio');
  if(r.modo==='porbio'){const sem=r.cx.filter(c=>!c.bio||!S.bio.some(b=>b.id===c.bio)).reduce((s,c)=>s+c.nn,0);if(sem>0)A('w',`${f(sem)} caixas lançadas sem biometria vinculada`,'bio');
   r.bio.forEach(b=>{if(b.kg>num(cfg.loteMax))A('w',`${b.nome}: ${f(b.kg)} kg num único lote — acima de ${f(num(cfg.loteMax))} kg, faça nova biometria`,'bio');if(b.cxs>0&&!ok(b.gr))A('w',`${b.nome} tem caixas vinculadas, mas falta peso ou contagem`,'bio')})}
+ if(!r.nBio&&ok(r.gramPn)&&r.gramNeg>0&&r.gramPn<r.gramNeg*(1-(num(cfg.tolGram)||0)/100))A('w',`Pelo painel, a carga daria ${f(r.gramPn,2)} g — abaixo da negociada (${f(r.gramNeg,2)} g)`,'pl');
  if(r.cheias>0&&!r.nBio)A('w','Já há caixas cheias e nenhuma biometria registrada','bio');
  if(r.cheias>0&&!S.meta)A('w','Informe se a carga usa metabissulfito','pl');
  if(ok(r.pctPrev)&&r.viv.length&&r.viv.every(v=>v.fim)&&Math.abs(r.pctPrev-100)>10)A('w',`Saíram ${f(r.kgBru)} kg dos viveiros = ${f(r.pctPrev,0)}% da previsão (${f(r.prevTot)} kg)`,'cg');

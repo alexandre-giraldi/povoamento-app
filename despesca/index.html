@@ -207,7 +207,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v5 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v6 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -247,7 +247,7 @@ function norm(p){sobMig(p,p.cxKg);const b=novo();for(const k in b)if(p[k]==null)
  p.cx=p.cx.filter(x=>x&&typeof x==='object'&&x.viv!=null);p.cx.forEach(x=>{if(!x.id)x.id=uid('c');x.viv=String(x.viv);x.n=String(x.n??'');x.pos=String(x.pos||'');x.bio=String(x.bio||'')});p.eq=p.eq.filter(x=>x&&typeof x==='object');p.eq.forEach(x=>{if(!x.id)x.id=uid('e')});p.lixo=p.lixo.filter(x=>x&&x.item&&x.tipo);return p}
 lista=lista.filter(p=>p&&p.id);lista.forEach(norm);
 /* 'alt' (versão) só avança quando o conteúdo muda — abrir o app num aparelho desatualizado nunca passa por cima do que os outros lançaram */
-const SIG={},sig=p=>JSON.stringify(p,(k,v)=>k==='alt'||k==='devs'||k==='ui'||k==='criadoPor'?undefined:v);lista.forEach(p=>SIG[p.id]=sig(p));
+const SIG={},sig=p=>JSON.stringify(p,(k,v)=>k==='alt'||k==='preco'||k==='devs'||k==='ui'||k==='criadoPor'?undefined:v);lista.forEach(p=>SIG[p.id]=sig(p));
 const altN=a=>new Date(Math.max(Date.now(),(Date.parse(a)||0)+1)).toISOString();
 let S=null;
 function carregar(id){S=lista.find(p=>p.id===id&&!p.excluido)||lista.find(p=>!p.excluido)||null;if(!S){S=novo();lista.unshift(S)}ls.set(KA,S.id)}
@@ -298,6 +298,7 @@ function recebe(q){q=norm(q);const k=lista.findIndex(x=>x.id===q.id);if(k<0){lis
  const loc=lista[k],sq=sig(q);if(sig(loc)===sq){if((q.alt||'')>(loc.alt||''))loc.alt=q.alt;return 0}
  const m=mescla(loc,q),sm=sig(m),sobe=sm!==sq;if(sobe&&!SY.pend.includes(q.id))SY.pend.push(q.id);
  if(sm===sig(loc)){if(sobe&&(q.alt||'')>=(loc.alt||''))loc.alt=altN(q.alt);return 0}
+ if(loc.preco&&!m.preco)m.preco=loc.preco;
  m.alt=sobe?altN((q.alt||'')>(loc.alt||'')?q.alt:loc.alt):q.alt;lista[k]=m;SIG[m.id]=sm;if(S&&S.id===m.id)S=m;return 1}
 async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
  if(!navigator.onLine){if(manual)toast('Sem internet: fica guardado no celular e envia sozinho depois');return}
@@ -310,6 +311,7 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
   SY.pend=SY.pend.filter(id=>{const p=lista.find(q=>q.id===id);return p&&!vazio(p)});const ids=SY.pend.slice();const itens=ids.map(id=>lista.find(p=>p.id===id));const snap={};itens.forEach(p=>snap[p.id]=p.alt||'');let rej=false;
   for(let i=0;i<itens.length;i+=10){const lote=itens.slice(i,i+10),x=await rpc('desp_salvar',{p_codigo:SY.cod,p_email:DEV.email,p_dev:DEV.id,p_itens:JSON.parse(JSON.stringify(lote))});if(x&&ok(+x.gravados)&&+x.gravados<lote.length)rej=true}
   SY.pend=SY.pend.filter(id=>lista.some(p=>p.id===id)&&(!(id in snap)||((lista.find(p=>p.id===id)||{}).alt||'')!==snap[id]));
+  await valSync();
   SY.desde=rej?null:r.agora;SY.ult=iso();SY.erro='';SY.ok=true;ls.set(KSY,SY);if(rej)syAgenda(1500);
   /* 3) fotos pendentes: uma falha não trava as outras */
   let fp=[],falhas=0,env=0;try{fp=(await fotoAll()).filter(x=>x&&x.d&&!x.up)}catch(e){}
@@ -318,6 +320,44 @@ async function sincronizar(manual){if(syBusy||!SY.cod)return;if(!DEV.email){if(m
   if(manual)toast('Sincronizado com o banco ✓'+(mud?' · '+mud+' atualizada(s)':'')+(falhas?' · '+falhas+' foto(s) ficaram para depois':''),3000);
  }catch(e){SY.erro=e.name==='AbortError'?'internet lenta (tenta de novo sozinho)':String(e.message||e);SY.ok=false;ls.set(KSY,SY);if(manual)toast('Não sincronizou: '+SY.erro,3500)}
  finally{syBusy=false;cab();if(tab==='ajustes'&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render()}}
+/* ===== valores (preço / faturamento): guardados à parte da despesca. O banco só entrega para e-mail autorizado + senha de valores ===== */
+const KF='mp_desp_val_v1';let FIN=Object.assign({ok:false,adm:false,chave:'',v:{},pend:[]},ls.get(KF,{}));if(!FIN.v||typeof FIN.v!=='object')FIN.v={};if(!Array.isArray(FIN.pend))FIN.pend=[];
+const finZera=()=>{FIN={ok:false,adm:false,chave:'',v:{},pend:[]};ls.set(KF,FIN)};
+const precoDe=p=>!FIN.ok?'':FIN.v[p.id]?FIN.v[p.id].preco||'':p.preco||'';
+function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:String(x).trim(),alt:altN(a&&a.alt)};if(!FIN.pend.includes(S.id))FIN.pend.push(S.id);ls.set(KF,FIN);syAgenda(3000)}
+const finMsg=s=>({sem_acesso:'Este e-mail não está liberado para ver valores',errada:'Senha de valores incorreta',bloqueado:'Muitas tentativas — aguarde 15 minutos',curta:'Crie uma senha com pelo menos 6 caracteres',sem_senha:'Entre de novo e crie sua senha de valores'}[s]||'Não liberado');
+let valBusy=false;
+async function valSync(){if(!FIN.ok||!SY.cod||!DEV.email||!navigator.onLine||valBusy)return;valBusy=true;
+ try{const env=FIN.pend.filter(id=>FIN.v[id]).slice(0,200).map(id=>({id,preco:FIN.v[id].preco,alt:FIN.v[id].alt}));
+  const r=await rpc('desp_valores_sync',{p_codigo:SY.cod,p_email:DEV.email,p_chave:FIN.chave,p_itens:env});if(!FIN.ok)return;
+  if(r.st==='bloqueado')return;if(r.st!=='ok'){finZera();toast(finMsg(r.st),4000);render();return}
+  let mud=0;FIN.adm=!!r.adm;(r.itens||[]).forEach(x=>{const a=FIN.v[x.id];if(!a||(x.alt||'')>(a.alt||'')){if(!a||a.preco!==(x.preco||''))mud++;FIN.v[x.id]={preco:x.preco||'',alt:x.alt||''}}});
+  lista.forEach(p=>{if(p.preco&&!FIN.v[p.id]){FIN.v[p.id]={preco:String(p.preco),alt:p.alt||iso()};FIN.pend.push(p.id);mud++}});
+  FIN.pend=FIN.pend.filter(id=>{const e=env.find(x=>x.id===id);return !e||e.alt!==(FIN.v[id]||{}).alt});ls.set(KF,FIN);
+  if(mud){const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render();else upd()}
+ }catch(e){}finally{valBusy=false}}
+
+/* ===== painel do Meu Pescado: biomassa e biometria atuais de cada viveiro (só leitura) ===== */
+const nT=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const vivCad=n=>cfg.viv.find(v=>v.n===n)||cfg.viv.find(v=>nT(v.n)===nT(n));
+const gTx=g=>f(g,g<0.1?3:2)+' g';
+function painelTx(m,cur){if(!m)return'';const p=[];if(m.kg>0)p.push(f(m.kg,m.kg<10?1:0)+' kg');if(m.g>0)p.push(gTx(m.g)+(m.d&&!cur?' (biometria de '+dBR(m.d).slice(0,5)+')':''));if(m.pop>0&&!cur)p.push(f(m.pop)+' un');return p.join(' · ')}
+/* troca atômica da lista + previsão. O número acompanha o painel até a despesca do viveiro começar; daí em diante fica congelado como a previsão daquele dia */
+function aplicaPainel(d){if(!d||!Array.isArray(d.viv)||!d.viv.length||!d.t||(cfg.painel&&cfg.painel.t>=d.t))return false;
+ const nv=d.viv.filter(t=>t&&t.n).map(t=>{const old=cfg.viv.find(v=>nT(v.n)===nT(t.n));return{n:old?old.n:String(t.n),fz:old&&old.fz?old.fz:String(t.fz||''),a:t.a||(old?old.a:''),prep:!!t.prep,kg:+t.kg||0,g:+t.g||0,pop:+t.pop||0,d:String(t.d||''),lote:String(t.lote||'')}});
+ const extra=cfg.viv.filter(v=>!nv.some(x=>nT(x.n)===nT(v.n))&&lista.some(q=>q.viv.some(p=>p.viv===v.n))).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:true}));
+ cfg.viv=nv.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=d.t;cfg.painel={t:d.t};
+ fzCompleta();lista.forEach(p=>{if(puxaPrev(p)&&p!==S){p.alt=altN(p.alt);SIG[p.id]=sig(p);syMarca(p.id)}});salvarJa();return true}
+function fzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=nT(v.n).replace(/[\d-].*$/,'');const s=new Set(cfg.viv.filter(x=>x.fz&&nT(x.n).replace(/[\d-].*$/,'')===pre).map(x=>x.fz));if(pre&&s.size===1)v.fz=[...s][0]})}
+function puxaPrev(p){if(p.excluido||p.status!=='rascunho'||!cfg.painel)return false;let m=false;p.viv.forEach(v=>{if(v.ini||v.fim||p.cx.some(c=>c.viv===v.viv))return;if(v.mp&&(p.data<hoje()||v.mp.t>=cfg.painel.t))return;
+  const c=vivCad(v.viv);if(!c||!(c.kg>0))return;if(v.mp&&v.mp.kg===c.kg&&v.mp.g===c.g&&v.mp.pop===c.pop&&v.mp.d===c.d)return;v.mp={kg:c.kg,g:c.g,pop:c.pop,d:c.d,lote:c.lote,t:cfg.painel.t};m=true});return m}
+let pnBusy=false,pnUlt=0;
+async function painelSync(){if(pnBusy||!navigator.onLine||Date.now()-pnUlt<6e4)return;pnBusy=true;pnUlt=Date.now();
+ try{if(cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now())await atualizarViv(null);
+  if(SY.cod&&DEV.email){const env=cfg.painel&&cfg.painel.meu?{t:cfg.painel.t,viv:cfg.viv.filter(v=>v.kg!=null).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:v.prep,kg:v.kg,g:v.g,pop:v.pop,d:v.d,lote:v.lote}))}:null;
+   const r=await rpc('desp_painel_sync',{p_codigo:SY.cod,p_email:DEV.email,p_dados:env});if(env&&cfg.painel)cfg.painel.meu=false;if(aplicaPainel(r))rendSuave();else salvarJa()}
+ }catch(e){}finally{pnBusy=false}}
+function rendSuave(){const ae=document.activeElement;if($('#app').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))upd();else render()}
 const syStatus=()=>!SY.cod?'':syBusy?'☁ …':SY.pend.length?'☁ '+SY.pend.length:SY.ok?'☁ ✓':'☁ !';
 
 /* ============ util ============ */
@@ -403,11 +443,12 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  const media=L=>{if(!L.length)return NaN;if(r.modo==='porbio'){const comKg=L.filter(b=>b.kg>0);if(comKg.length){const k=comKg.reduce((s,b)=>s+b.kg,0);return comKg.reduce((s,b)=>s+b.gr*b.kg,0)/k}}return L.reduce((s,b)=>s+b.gr,0)/L.length};
  r.gram=media(val);r.gramSimples=val.length?val.reduce((s,b)=>s+b.gr,0)/val.length:NaN;r.pk=ok(r.gram)?1000/r.gram:NaN;r.nBio=val.length;
  r.gramNeg=num(S.gramNeg);r.difGram=ok(r.gram)&&r.gramNeg>0?(r.gram/r.gramNeg-1)*100:NaN;
- r.viv=S.viv.map((v,i)=>{const cxs=r.cx.filter(c=>c.viv===v.viv).reduce((s,c)=>s+c.nn,0);const kg=ok(cxKg)?cxs*cxKg:NaN,prev=num(v.prevKg);const a=v.ini?new Date(v.ini).getTime():NaN,b=v.fim?new Date(v.fim).getTime():NaN;const dur=ok(a)&&ok(b)&&b>a?(b-a)/36e5:NaN;
-  const bs=val.filter(x=>x.viv===v.viv);const kgB=ok(cxKg)?cxs*r.bruCx:NaN;return{...v,i,cxs,kg,kgBru:kgB,prev,pct:prev>0&&ok(kgB)?kgB/prev*100:NaN,dur,kgh:ok(dur)&&ok(kg)?kg/dur:NaN,gram:media(bs),nBio:bs.length,area:area(v.viv),est:v.fim?'fim':v.ini?'run':'esp'}});
- const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':'soma dos viveiros';
+ r.viv=S.viv.map((v,i)=>{const cxs=r.cx.filter(c=>c.viv===v.viv).reduce((s,c)=>s+c.nn,0);const kg=ok(cxKg)?cxs*cxKg:NaN,man=num(v.prevKg)>0,prev=man?num(v.prevKg):v.mp&&v.mp.kg>0?v.mp.kg:NaN;const a=v.ini?new Date(v.ini).getTime():NaN,b=v.fim?new Date(v.fim).getTime():NaN;const dur=ok(a)&&ok(b)&&b>a?(b-a)/36e5:NaN;
+  const bs=val.filter(x=>x.viv===v.viv);const kgB=ok(cxKg)?cxs*r.bruCx:NaN;return{...v,i,cxs,kg,kgBru:kgB,prev,man,pct:prev>0&&ok(kgB)?kgB/prev*100:NaN,dur,kgh:ok(dur)&&ok(kg)?kg/dur:NaN,gram:media(bs),nBio:bs.length,area:area(v.viv),est:v.fim?'fim':v.ini?'run':'esp'}});
+ const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':r.viv.some(v=>v.prev>0&&!v.man)?(r.viv.some(v=>v.man)?'painel + digitada':'painel Meu Pescado'):'soma dos viveiros';
+ {const L=r.viv.filter(v=>v.mp&&v.mp.g>0&&v.prev>0),k=L.reduce((s,v)=>s+v.prev,0);r.gramPn=k>0?L.reduce((s,v)=>s+v.prev,0)/L.reduce((s,v)=>s+v.prev/v.mp.g,0):NaN}
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
- r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
+ r.preco=num(precoDe(S));r.valor=ok(r.preco)&&ok(r.kgLiq)?r.kgLiq*r.preco:NaN;r.valPrev=ok(r.preco)&&ok(r.prevTot)?r.prevTot*r.preco:NaN;r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
  r.eq=S.eq.map((e,i)=>{const q=num(e.qtd),v=num(e.valor);return{...e,i,tot:(ok(q)?q:1)*(ok(v)?v:0)}}).filter(e=>e.nome||e.tot>0||e.func);r.eqTot=r.eq.reduce((s,e)=>s+e.tot,0);r.eqN=r.eq.reduce((s,e)=>s+(ok(num(e.qtd))?num(e.qtd):1),0);r.eqKg=r.kgLiq>0&&r.eqTot>0?r.eqTot/r.kgLiq:NaN;
  const ini=r.viv.map(v=>v.ini?new Date(v.ini).getTime():NaN).filter(ok),fim=r.viv.map(v=>v.fim?new Date(v.fim).getTime():NaN).filter(ok);r.ini=ini.length?Math.min(...ini):NaN;r.fim=fim.length&&fim.length===r.viv.length?Math.max(...fim):NaN;r.durTot=ok(r.ini)&&ok(r.fim)?(r.fim-r.ini)/36e5:NaN;
  const fil=num(S.cam.fil),col=num(S.cam.col),alt=num(S.cam.alt);r.fil=fil>0?Math.min(Math.round(fil),40):0;r.col=col>0?Math.min(Math.round(col),8):0;r.alt=alt>0?Math.round(alt):0;r.cap=r.fil*r.col*r.alt;r.noMapa=r.cx.filter(c=>c.pos).reduce((s,c)=>s+c.nn,0);
@@ -418,6 +459,7 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  if(ok(r.difGram)&&r.difGram<-(num(cfg.tolGram)||0))A('b',`Gramatura ${f(r.gram,2)} g está ${f(-r.difGram,1)}% abaixo da negociada (${f(r.gramNeg,2)} g)`,'bio');
  if(r.modo==='porbio'){const sem=r.cx.filter(c=>!c.bio||!S.bio.some(b=>b.id===c.bio)).reduce((s,c)=>s+c.nn,0);if(sem>0)A('w',`${f(sem)} caixas lançadas sem biometria vinculada`,'bio');
   r.bio.forEach(b=>{if(b.kg>num(cfg.loteMax))A('w',`${b.nome}: ${f(b.kg)} kg num único lote — acima de ${f(num(cfg.loteMax))} kg, faça nova biometria`,'bio');if(b.cxs>0&&!ok(b.gr))A('w',`${b.nome} tem caixas vinculadas, mas falta peso ou contagem`,'bio')})}
+ if(!r.nBio&&ok(r.gramPn)&&r.gramNeg>0&&r.gramPn<r.gramNeg*(1-(num(cfg.tolGram)||0)/100))A('w',`Pelo painel, a carga daria ${f(r.gramPn,2)} g — abaixo da negociada (${f(r.gramNeg,2)} g)`,'pl');
  if(r.cheias>0&&!r.nBio)A('w','Já há caixas cheias e nenhuma biometria registrada','bio');
  if(r.cheias>0&&!S.meta)A('w','Informe se a carga usa metabissulfito','pl');
  if(ok(r.pctPrev)&&r.viv.length&&r.viv.every(v=>v.fim)&&Math.abs(r.pctPrev-100)>10)A('w',`Saíram ${f(r.kgBru)} kg dos viveiros = ${f(r.pctPrev,0)}% da previsão (${f(r.prevTot)} kg)`,'cg');
@@ -439,20 +481,21 @@ plano:()=>{const fora=cfg.viv.filter(v=>vivNaFz(v)&&!S.viv.some(x=>x.viv===v.n))
  <div class="g2">${TX('destino','Destino (cidade/planta)')}${TX('resp','Responsável na fazenda')}</div>
  <div class="g2">${TX('placa','Placa do caminhão')}${TX('motorista','Motorista')}</div></div></div>
  <div class="card"><h2>Negociação e carga</h2><p class="mut">O que foi combinado com o comprador</p><div class="st">
- <div class="g2">${IN('gramNeg','Gramatura negociada (g)')}${IN('cxKg','Kg de camarão por caixa')}</div>
- ${IN('cxPrev','Caixas previstas')}
+ <div class="g2">${IN('gramNeg','Gramatura negociada (g)')}<label>Preço (R$/kg)${FIN.ok?`<input data-p="preco" inputmode="decimal" value="${esc(precoDe(S))}">`:'<input disabled placeholder="🔒 restrito">'}</label></div>
+ <div class="g2">${IN('cxKg','Kg de camarão por caixa')}${IN('cxPrev','Caixas previstas')}</div>
  <div><label>Sobrepeso por caixa (${S.sobreTipo==='g'?'gramas':esc(S.sobreTipo)})<input data-k="sobre" inputmode="decimal" value="${esc(S.sobre)}" placeholder="0 = sem sobrepeso"></label><p class="mut" style="margin:6px 0 0" data-o="sobTxt"></p></div>
  <div><label>Metabissulfito</label>${seg('meta',['Sim','Não'])}</div>
  ${S.meta==='Sim'?TX('metaObs','Dose / tempo de imersão','ex.: 5% por 10 min'):''}</div></div>
  <div class="card"><h2>Viveiros e ordem</h2><p class="mut">Ordem estimada de despesca e previsão de cada um</p>
  ${S.viv.map((v,i)=>`<div class="it"><div class="ord"><span class="nn">${i+1}</span><b style="font-size:17px">${esc(v.viv.trim())} <span class="mut">${ok(area(v.viv))?f(area(v.viv),2)+' ha':''}</span></b><span class="row" style="gap:6px"><button class="mv" data-a="mvViv" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Subir na ordem">↑</button><button class="mv" data-a="mvViv" data-i="${i}" data-d="1" ${i<S.viv.length-1?'':'disabled'} aria-label="Descer na ordem">↓</button></span></div>
-  <div class="g2" style="margin-top:8px;align-items:end"><label>Previsão (kg no viveiro)<input data-k="viv.${i}.prevKg" inputmode="decimal" value="${esc(v.prevKg||'')}"></label><button class="x" data-a="rmViv" data-i="${i}" style="min-height:48px">Remover</button></div></div>`).join('')||'<p class="mut">Nenhum viveiro escolhido ainda.</p>'}
- ${oc.length?`<p class="mut" style="margin:10px 0 6px">Toque para adicionar na ordem:</p><div class="row" style="flex-wrap:wrap">${oc.map(v=>`<button class="chip" style="flex:0 1 31%;padding:9px 8px" data-a="addViv" data-v="${esc(v.n)}"><b>${esc(v.n.trim())}</b><span>${esc(v.a||'?')} ha</span></button>`).join('')}</div>`:''}
+  <div class="g2" style="margin-top:8px;align-items:end"><label>Previsão (kg)${v.mp?' — em branco usa o painel':''}<input data-k="viv.${i}.prevKg" inputmode="decimal" value="${esc(v.prevKg||'')}" placeholder="${v.mp?esc(f(v.mp.kg)):''}"></label><button class="x" data-a="rmViv" data-i="${i}" style="min-height:48px">Remover</button></div>${v.mp?`<p class="mut" style="margin:8px 0 0">Meu Pescado: <b>${esc(painelTx(v.mp))}</b></p>`:''}</div>`).join('')||'<p class="mut">Nenhum viveiro escolhido ainda.</p>'}
+ ${oc.length?`<p class="mut" style="margin:10px 0 6px">Toque para adicionar na ordem:</p><div class="row" style="flex-wrap:wrap">${oc.map(v=>`<button class="chip" style="flex:0 1 31%;padding:9px 8px" data-a="addViv" data-v="${esc(v.n)}"><b>${esc(v.n.trim())}</b><span>${v.kg>0?esc(f(v.kg,v.kg<10?1:0)+' kg'):esc(v.a||'?')+' ha'}</span>${v.g>0?`<span style="display:block">${esc(gTx(v.g))}</span>`:''}</button>`).join('')}</div>`:''}
+ ${pnStat()}
  ${pp.length?`<details style="margin-top:8px"><summary class="sum" style="font-size:15px">Viveiros em preparação <span class="mut" style="margin-left:auto;margin-right:8px">${pp.length}</span></summary><div class="row" style="flex-wrap:wrap">${pp.map(v=>`<button class="chip" style="flex:0 1 31%;padding:9px 8px" data-a="addViv" data-v="${esc(v.n)}"><b>${esc(v.n.trim())}</b><span>${esc(v.a||'?')} ha</span></button>`).join('')}</div></details>`:''}
  <div class="row" style="margin-top:10px;align-items:end"><label>Outro viveiro (digitar)<input id="vivNovo" autocapitalize="characters" placeholder="nome do viveiro"></label><button class="btn lt" style="flex:none" data-a="addVivTxt">Adicionar</button></div>
  ${cfg.viv.length?'':`<p class="mut" style="margin-top:8px">Para escolher da lista, conecte ao Meu Pescado em <button class="btn lt" style="min-height:44px;padding:4px 12px;font-size:15px" data-a="goCfg">Configurações</button> (só consulta) ou importe o cadastro.</p>`}
  <div class="st" style="margin-top:12px"><label>Previsão total da despesca (kg) — em branco usa a soma dos viveiros<input data-k="prevKg" inputmode="decimal" value="${esc(S.prevKg)}"></label></div>
- <div class="kp"><div><b data-o="prevTot">—</b><span data-o="prevLbl">previsão total</span></div><div><b data-o="cxNec">—</b><span>caixas necessárias</span></div><div style="grid-column:1/-1"><b data-o="pecasPrev">—</b><span>camarões por kg (negociado)</span></div></div><div data-o="al_pl"></div></div>
+ <div class="kp"><div><b data-o="prevTot">—</b><span data-o="prevLbl">previsão total</span></div><div><b data-o="cxNec">—</b><span>caixas necessárias</span></div><div><b data-o="gramPn">—</b><span>gramatura pelo painel</span></div><div><b data-o="pecasPrev">—</b><span>camarões por kg (negociado)</span></div>${FIN.ok?'<div style="grid-column:1/-1"><b data-o="valPrev">—</b><span>faturamento previsto</span></div>':''}</div><div data-o="al_pl"></div></div>
  <div class="card"><h2>Maré do dia</h2><div data-o="mare"></div></div>
  <div class="card"><h2>Observações</h2><textarea data-k="obs" placeholder="Combinações, gelo, logística…">${esc(S.obs)}</textarea></div>`},
 
@@ -475,6 +518,7 @@ mapa:()=>`<div class="card"><h2>Mapa de carga</h2><p class="mut">Visto de cima. 
 bio:()=>`<div class="card"><h2>Como a gramatura será apurada</h2>${seg('modoBio',[['media','Média simples das biometrias'],['porbio','Carga separada por biometria']])}
  <p class="mut" style="margin:8px 0 0">${S.modoBio==='porbio'?`Cada biometria vale para o lote pesado em seguida (referência: ${f(num(cfg.loteMin))}–${f(num(cfg.loteMax))} kg). A gramatura final é ponderada pelos kg de cada lote — não é média simples.`:S.modoBio==='media'?'Uma ou mais biometrias; a gramatura final é a média simples entre elas.':'Escolha antes de começar: uma média para a carga toda ou uma biometria para cada lote pesado.'}</p>
  <div class="kp"><div><b data-o="gram">—</b><span data-o="gramLbl">gramatura apurada</span></div><div><b data-o="difGram">—</b><span>vs negociada (<span data-o="gramNeg"></span>)</span></div><div><b data-o="pk">—</b><span>camarões por kg</span></div><div><b data-o="nBio">0</b><span>biometrias válidas</span></div></div><div data-o="al_bio"></div></div>
+ ${S.viv.some(v=>v.mp)?`<div class="card"><h2>Biometria atual no Meu Pescado</h2><p class="mut">Última biometria de cada viveiro no painel. A gramatura da carga continua sendo a das biometrias feitas na despesca.</p><dl class="kv">${S.viv.filter(v=>v.mp).map(v=>`<dt>${esc(v.viv.trim())}</dt><dd>${esc(v.mp.g>0?gTx(v.mp.g)+' · '+f(1000/v.mp.g)+'/kg'+(v.mp.d?' · '+dBR(v.mp.d).slice(0,5):''):'—')}</dd>`).join('')}</dl></div>`:''}
  ${S.bio.map((b,i)=>`<div class="card"><div class="ith"><b style="font-family:Archivo,sans-serif;font-size:18px;color:var(--navy)">Biometria B${i+1}</b><span class="badge" data-o="bg_${i}">—</span></div>
   <div class="st"><div class="g2"><label>Viveiro<select data-k="bio.${i}.viv"><option value="">—</option>${S.viv.map(v=>`<option value="${esc(v.viv)}" ${b.viv===v.viv?'selected':''}>${esc(v.viv.trim())}</option>`).join('')}</select></label><label>Hora<input data-k="bio.${i}.hora" type="time" value="${esc(b.hora||'')}"></label></div>
   <div class="g2"><label>Peso da amostra (g)<input data-k="bio.${i}.g" inputmode="decimal" value="${esc(b.g||'')}"></label><label>Nº de camarões<input data-k="bio.${i}.n" inputmode="numeric" value="${esc(b.n||'')}"></label></div>
@@ -498,6 +542,7 @@ resumo:()=>`<div class="hero"><div class="mut">Despesca ${esc(dBR(S.data))}${S.c
  <div class="card"><h2>Local da despesca</h2><p class="mut" data-o="locTxt"></p><button class="btn lt w" data-a="regLocal">Registrar local agora (GPS)</button></div>
  <div class="card"><h2>Finalizar e enviar</h2><p class="mut" data-o="stTxt"></p><div class="st">
  <button class="btn or w" data-a="finalizar">${travado()?'Reabrir para edição':'Finalizar despesca'}</button>
+ ${FIN.ok?`<label class="row" style="gap:10px;align-items:center"><input type="checkbox" id="incVal" ${incVal?'checked':''} style="width:24px;height:24px;min-height:0;flex:none;margin:0"><span>Incluir preço e valor no PDF e no resumo</span></label>`:''}
  <button class="btn nv w" data-a="relatorio">Relatório em PDF</button>
  <div class="g2"><button class="btn lt" data-a="share">Enviar resumo</button><button class="btn lt" data-a="copiar">Copiar resumo</button></div>
  <div class="g2"><button class="btn lt" data-a="json">Pacote .json</button><button class="btn lt" data-a="csv">Planilha .csv</button></div>
@@ -507,7 +552,7 @@ resumo:()=>`<div class="hero"><div class="mut">Despesca ${esc(dBR(S.data))}${S.c
 ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();const M=cfg.mare;
  return`<div class="card"><h2>Meu Pescado (só consulta)</h2><p class="mut">${con?`Conectado como ${esc(m.email)} · válido até ${new Date(m.exp).toLocaleDateString('pt-BR')}`:'Conecte uma vez com seu login para buscar os viveiros. A senha não fica salva, só o token de acesso. Este app não grava nada no Meu Pescado.'}</p>
   ${con?'':`<div class="st"><label>E-mail<input id="mpE" type="email" autocomplete="username" value="${esc(m.email||'')}" autocapitalize="off"></label><label>Senha<input id="mpS" type="password" autocomplete="current-password"></label><button class="btn w" data-a="login">Conectar</button></div>`}
-  ${con?`<div class="st"><button class="btn or w" data-a="atualizar">Atualizar viveiros ocupados</button><button class="btn lt w" data-a="logout">Desconectar</button></div>`:''}
+  ${con?`<div class="st"><button class="btn or w" data-a="atualizar">Atualizar viveiros, biomassa e biometria</button><button class="btn lt w" data-a="logout">Desconectar</button></div>`:''}
   <p class="mut" style="margin-top:10px">Lista atual: ${cfg.viv.length} viveiros${cfg.vivUpd?' · atualizada em '+esc(new Date(cfg.vivUpd).toLocaleString('pt-BR')):''}. Se a internet falhar no meio, nada é alterado.</p></div>
  <div class="card"><h2>Maré — local cadastrado</h2><p class="mut">${M.fit?`Maré baixada em ${esc(new Date(M.em).toLocaleString('pt-BR'))} · ${Math.round(M.fit.n/24)} dias de série · ajuste ±${f(M.fit.rms*100,0)} cm${M.pt?` · ponto do modelo ${f(M.pt.lat,2)}, ${f(M.pt.lon,2)}`:''}`:'Ainda não baixada neste aparelho.'}</p><div class="st">
   <label>Nome do local<input data-m="nome" value="${esc(M.nome||'')}" inputmode="text"></label>
@@ -533,21 +578,26 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();const M=cfg.
  <label>Código da fazenda<input id="syCod" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(SY.cod)}" placeholder="XXXX-XXXX-XXXX"></label>
  <div class="row" style="gap:8px;margin-top:8px"><button class="btn w" data-a="syLigar">${SY.cod?'Atualizar código':'Ligar banco'}</button>${SY.cod?'<button class="btn lt w" data-a="sySync">Sincronizar agora</button>':''}</div>
  <p class="mut" style="margin-top:6px">Usa o e-mail salvo acima; só e-mails autorizados entram.</p></div>
+ ${finH()}
  <div class="card"><h2>Versão do app</h2><p class="mut">Despesca ${APP_VER} · ${PLAT_NOME}${STANDALONE?' · instalado':' · navegador'}</p><p class="mut">Dados neste aparelho: <b>${lista.filter(p=>!p.excluido).length}</b> despesca(s) ativas, ${lista.filter(p=>p.excluido).length} em Excluídas</p>
  <div class="st"><button class="btn lt w" data-a="backupTudo">Backup completo (.json com fotos)</button><button class="btn lt w" data-a="forcar">Forçar atualização</button></div></div>`}
 };
+const pnStat=()=>{const con=cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now(),t=cfg.painel&&cfg.painel.t;return`<div class="row" style="margin-top:10px;align-items:center;gap:8px"><p class="mut" style="margin:0;flex:1">${t?'Biomassa e biometria do painel Meu Pescado em '+esc(new Date(t).toLocaleString('pt-BR').slice(0,-3)):'<b>Ainda sem os dados do painel.</b> Conecte ao Meu Pescado em Configurações (ou ligue o banco, se outro celular já estiver conectado).'}</p>${con?'<button class="btn lt" style="flex:none;min-height:44px" data-a="atualizar">Atualizar</button>':`<button class="btn lt" style="flex:none;min-height:44px" data-a="goCfg">Configurar</button>`}</div>`};
+function finH(){return`<div class="card"><h2>Valores (preço e faturamento)</h2>${!SY.cod||!DEV.email?'<p class="mut">Para ver valores, primeiro salve seu e-mail e ligue o banco online, acima.</p>':FIN.ok?`<p class="mut"><b>Liberado neste aparelho ✓</b>${FIN.pend.length?' · '+FIN.pend.length+' preço(s) para enviar':''}</p><div class="st">${FIN.adm?'<label>Quem pode ver valores (um e-mail por linha)<textarea id="finL" autocapitalize="off" spellcheck="false" placeholder="carregando…" disabled></textarea></label><p class="mut" style="margin:0" id="finI"></p><button class="btn w" data-a="finLista">Salvar quem pode ver</button>':''}<button class="btn lt w" data-a="finSair">Esconder valores neste aparelho</button></div>`
+ :`<p class="mut">Só quem foi autorizado vê preço e faturamento. No primeiro acesso, a senha que você digitar aqui passa a ser a sua.</p><div class="st"><label>Senha de valores<input id="finS" type="password" autocomplete="off" minlength="6"></label><button class="btn w" data-a="finEntrar">Liberar valores</button></div>`}</div>`}
+let finC=null;async function finCarrega(l){const el=$('#finL');if(!el)return;try{const r=await rpc('desp_fin_lista',{p_codigo:SY.cod,p_email:DEV.email,p_chave:FIN.chave,p_emails:l||null});if(r.st!=='ok')return toast(finMsg(r.st));finC=r.itens;const e2=$('#finL');if(!e2)return;e2.value=r.itens.filter(x=>!x.adm).map(x=>x.email).join('\n');e2.disabled=false;e2.placeholder='email@exemplo.com';const fora=r.itens.filter(x=>!x.cadastrado).map(x=>x.email);$('#finI').textContent=fora.length?'Atenção: '+fora.join(', ')+' ainda não está na lista de e-mails que entram no app.':'Você (administrador) sempre vê. Para zerar a senha de alguém, tire o e-mail, salve e ponha de novo.';if(l)toast('Lista salva ✓')}catch(e){el.placeholder='sem conexão';if(l)toast('Não salvou: '+(e.message||e),3500)}}
 const lixoTxt=x=>x.tipo==='cx'?`${x.item.n} caixas · ${x.item.viv}`:x.tipo==='bio'?`Biometria ${x.item.viv||''} ${x.item.g||'?'} g / ${x.item.n||'?'}`:x.tipo==='eq'?`Equipe: ${x.item.nome||'—'}`:x.tipo==='viv'?`Viveiro ${x.item.viv}`:x.tipo==='foto'?'Foto de biometria':x.tipo;
 
 /* ============ saídas ============ */
 function upd(){const r=C(),o={},H={};
  o.sobTxt=r.sobKg>0?`Cada caixa sai com ${f(r.bruCx,2)} kg (${f(r.cxKg,2)} kg faturados + ${f(r.sobKg*1000)} g de sobrepeso)`:'Sem sobrepeso: a caixa sai com o peso faturado.';
- o.prevTot=ok(r.prevTot)?f(r.prevTot)+' kg':'—';o.prevLbl='previsão total ('+r.prevFonte+')';o.cxNec=ok(r.cxNec)?f(r.cxNec):'—';o.pecasPrev=r.gramNeg>0?f(1000/r.gramNeg,0):'—';
+ o.prevTot=ok(r.prevTot)?f(r.prevTot)+' kg':'—';o.prevLbl='previsão total ('+r.prevFonte+')';o.cxNec=ok(r.cxNec)?f(r.cxNec):'—';o.valPrev=brl(r.valPrev);o.gramPn=ok(r.gramPn)?gTx(r.gramPn):'—';o.pecasPrev=r.gramNeg>0?f(1000/r.gramNeg,0):'—';
  r.viv.forEach(v=>{o['vc_'+v.i]=(v.est==='fim'?'encerrado ✓ · ':v.est==='run'?'em andamento · ':'')+f(v.cxs)+' cx'});
  o.nCx=r.cx.length;o.gram=ok(r.gram)?f(r.gram,2)+' g':'—';o.gramLbl=r.modo==='porbio'?'gramatura ponderada por kg':'gramatura (média simples)';o.difGram=ok(r.difGram)?(r.difGram>=0?'+':'')+pct(r.difGram):'—';o.gramNeg=r.gramNeg>0?f(r.gramNeg,2)+' g':'não informada';o.pk=ok(r.pk)?f(r.pk,0):'—';o.nBio=r.nBio;
  r.bio.forEach(b=>{o['bg_'+b.i]=ok(b.gr)?f(b.gr,2)+' g':'—';o['bk_'+b.i]=(ok(b.gr)?`${f(b.pk,0)} camarões/kg`:'Informe peso e contagem')+(r.modo==='porbio'?` · lote com ${f(b.cxs)} caixas = ${f(b.kg)} kg`:'')});
  o.eqTot=brl(r.eqTot);o.eqN=f(r.eqN,r.eqN%1?1:0);o.eqKg=ok(r.eqKg)?brl(r.eqKg):'—';o.eqCx=r.cheias>0&&r.eqTot>0?brl(r.eqTot/r.cheias):'—';
  o.mapTxt=r.cap?`Capacidade ${f(r.cap)} caixas (${r.fil} × ${r.col} × ${r.alt}) · ${f(r.noMapa)} no mapa de ${f(r.cheias)} cheias${r.cheias>r.noMapa?' · '+f(r.cheias-r.noMapa)+' lançadas sem posição':''}`:'Informe as medidas da carga para desenhar o mapa.';
- o.kgLiq=ok(r.kgLiq)?f(r.kgLiq)+' kg':'—';o.resSub=`${f(r.cheias)} caixas${ok(r.alvo)?' de '+f(r.alvo):''} · ${ok(r.gram)?f(r.gram,2)+' g':'sem biometria'}`;
+ o.kgLiq=ok(r.kgLiq)?f(r.kgLiq)+' kg':'—';o.resSub=`${f(r.cheias)} caixas${ok(r.alvo)?' de '+f(r.alvo):''} · ${ok(r.gram)?f(r.gram,2)+' g':'sem biometria'}${ok(r.valor)?' · '+brl(r.valor):''}`;
  o.resSub2=ok(r.pctPrev)?`${f(r.kgBru)} kg saíram dos viveiros = ${f(r.pctPrev,0)}% da previsão de ${f(r.prevTot)} kg`:'Sem previsão informada';
  o.locTxt=S.local?`${fmtLoc(S.local)} · ${new Date(S.local.t).toLocaleString('pt-BR')} · ${S.local.motivo||''}`:'Ainda não registrado — é gravado sozinho no 1º lançamento ou ao finalizar.';
  o.stTxt=S.status==='rascunho'?'Em andamento — ainda em edição.':'Finalizada — somente leitura até reabrir.';
@@ -584,31 +634,34 @@ function resVivH(r){if(!r.viv.length)return'<p class="mut">Nenhum viveiro no pla
 function concL(r){return[['Cliente',S.cliente||'—'],['Destino',S.destino||'—'],['Caminhão',[S.placa,S.motorista].filter(Boolean).join(' · ')||'—'],['Caixas previstas / vieram',`${S.cxPrev||'—'} / ${S.cxVieram||'—'}`],['Caixas cheias',f(r.cheias)],['Faltam',ok(r.faltam)?(r.faltam>0?f(r.faltam):'carga fechada'):'—'],['Kg por caixa',f(r.cxKg,2)+(r.sobKg>0?' + '+f(r.sobKg*1000)+' g de sobrepeso':'')],
  ['Kg faturados',ok(r.kgLiq)?f(r.kgLiq):'—'],['Kg saindo do viveiro',ok(r.kgBru)?f(r.kgBru):'—'],['Previsão',ok(r.prevTot)?f(r.prevTot)+' kg':'—'],['Saiu do viveiro vs previsão',ok(r.pctPrev)?pct(r.pctPrev,0):'—'],
  ['Gramatura negociada',r.gramNeg>0?f(r.gramNeg,2)+' g':'—'],['Gramatura apurada',ok(r.gram)?f(r.gram,2)+' g ('+(r.modo==='porbio'?'ponderada':'média simples')+', '+r.nBio+' biom.)':'—'],['Diferença',ok(r.difGram)?(r.difGram>=0?'+':'')+pct(r.difGram):'—'],['Camarões/kg',ok(r.pk)?f(r.pk,0):'—'],['Nº estimado de camarões',ok(r.pecas)?f(r.pecas):'—'],
- ['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],['Equipe',r.eqTot>0?`${brl(r.eqTot)} (${f(r.eqN,r.eqN%1?1:0)})`:'—'],['Equipe por kg',ok(r.eqKg)?brl(r.eqKg):'—'],
+ ['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],...(FIN.ok?[['Preço',ok(r.preco)?brl(r.preco)+'/kg':'—'],['Valor da carga',brl(r.valor)]]:[]),['Equipe',r.eqTot>0?`${brl(r.eqTot)} (${f(r.eqN,r.eqN%1?1:0)})`:'—'],['Equipe por kg',ok(r.eqKg)?brl(r.eqKg):'—'],
  ['Início / fim',ok(r.ini)?hm(r.ini)+(ok(r.fim)?' – '+hm(r.fim)+' ('+f(r.durTot,1)+' h)':' – em andamento'):'—'],['Local',S.local?fmtLoc(S.local):'—']]}
+let incVal=false;const comVal=()=>FIN.ok&&incVal; /* valores só saem no PDF/resumo se marcar, a cada vez que abre o app */
 function mareTxt(){const d=mareDia(S.data);return d?d.ex.map(e=>`${e.tipo} ${hm(e.t)} ${f(e.h,2)} m`).join(' · '):(S.mareTxt||'')}
 function textoResumo(){const r=C();let t=`*Despesca ${dBR(S.data)}${S.hora?' '+S.hora:''}*\n${[S.fazenda,S.cliente,S.destino].filter(Boolean).join(' · ')}\n\n`;
  t+=`Caixas: ${f(r.cheias)} cheias${ok(r.alvo)?' de '+f(r.alvo):''} × ${f(r.cxKg,2)} kg = *${f(r.kgLiq)} kg*${r.sobKg>0?' (+'+f(r.sobKg*1000)+' g/cx de sobrepeso)':''}\nGramatura: ${ok(r.gram)?f(r.gram,2)+' g':'—'} (negociada ${r.gramNeg>0?f(r.gramNeg,2)+' g':'—'}) · ${ok(r.pk)?f(r.pk,0)+'/kg':''}\nMetabissulfito: ${S.meta||'—'}\n\n`;
  r.viv.forEach(v=>{t+=`${v.i+1}. *${v.viv.trim()}*: ${f(v.cxs)} cx = ${f(v.kg)} kg${v.prev>0?' ('+f(v.pct,0)+'% da previsão)':''}${v.ini?' · '+hBR(v.ini)+(v.fim?'–'+hBR(v.fim):''):''}${ok(v.gram)?' · '+f(v.gram,2)+' g':''}\n`});
- const m=mareTxt();if(m)t+=`\nMaré: ${m}`;if(r.eqTot>0)t+=`\nEquipe: ${brl(r.eqTot)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
+ const m=mareTxt();if(m)t+=`\nMaré: ${m}`;if(r.eqTot>0)t+=`\nEquipe: ${brl(r.eqTot)}`;if(comVal()&&ok(r.valor))t+=`\nPreço: ${brl(r.preco)}/kg · Valor: ${brl(r.valor)}`;if(r.al.length)t+='\n\nAlertas:\n'+r.al.map(a=>'• '+a[1]).join('\n');return t}
 async function fotosDe(p){const o={};for(const b of p.bio||[])for(const id of b.fotos||[]){const d=await fotoGet(id);if(d)o[id]=d}return o}
 async function pacote(){const r=C();return{app:'despesca-offline',versao:1,exportado:iso(),aparelho:DEV,despesca:{...S,preco:undefined},fotos:await fotosDe(S),
  resumo:{caixas:r.cheias,kgFaturados:r.kgLiq,kgBruto:r.kgBru,gramatura:ok(r.gram)?+r.gram.toFixed(3):null,modoBiometria:r.modo,equipe:+r.eqTot.toFixed(2),viveiros:r.viv.map(v=>({viveiro:v.viv,ordem:v.i+1,caixas:v.cxs,kg:v.kg,previsaoKg:v.prev||null,inicio:v.ini||null,fim:v.fim||null,gramatura:ok(v.gram)?+v.gram.toFixed(3):null}))}}}
 /* ============ render/eventos ============ */
 function cab(){$('#ttl').innerHTML=esc('Despesca '+dBR(S.data))+`<span class="pill ${S.status==='finalizado'?'fin':''}">${S.status==='rascunho'?'em andamento':'finalizada'}</span>`;
  $('#sub').textContent=[S.cliente,S.viv.map(v=>v.viv.trim()).join(' → ')].filter(Boolean).join(' · ')||'salva no aparelho';if(syStatus())$('#sub').textContent+='  '+syStatus();$('#net').className=navigator.onLine?'':'off'}
-function aplicaTrava(){if(!travado())return;document.querySelectorAll('#app [data-k],#app [data-u],#app #gIn,#app #vivNovo,#app [data-foto-add]').forEach(e=>{e.disabled=true});document.querySelectorAll('#app [data-a]').forEach(b=>{if(MUT.has(b.dataset.a)||b.dataset.a==='addVivTxt')b.disabled=true})}
+function aplicaTrava(){if(!travado())return;document.querySelectorAll('#app [data-k],#app [data-p],#app [data-u],#app #gIn,#app #vivNovo,#app [data-foto-add]').forEach(e=>{e.disabled=true});document.querySelectorAll('#app [data-a]').forEach(b=>{if(MUT.has(b.dataset.a)||b.dataset.a==='addVivTxt')b.disabled=true})}
 const travaH=()=>travado()?`<div class="card" style="border:2px solid var(--or);background:var(--orl)"><h2>Despesca finalizada — somente leitura</h2><p class="mut" style="margin:4px 0 10px">Para alterar qualquer dado, reabra para edição.</p><button class="btn or w" data-a="reabrir">Reabrir para edição</button></div>`:'';
 function render(){$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}"><i hidden></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>${t[1]}</button>`).join('');
  if(S.ui.viv&&!S.viv.some(v=>v.viv===S.ui.viv))S.ui.viv='';if(!S.ui.viv&&S.viv.length)S.ui.viv=(S.viv.find(v=>!v.fim)||S.viv[0]).viv;if(S.ui.bio&&!S.bio.some(b=>b.id===S.ui.bio))S.ui.bio='';
  const chave=d=>{const s=d.querySelector('summary');return s&&s.firstChild?s.firstChild.textContent.trim():''},ab=render._t===tab?[...document.querySelectorAll('#app details[open]')].map(chave):[];render._t=tab;
- $('#app').innerHTML=(tab!=='ajustes'?travaH():'')+V[tab]();if(ab.length)document.querySelectorAll('#app details').forEach(d=>{if(ab.includes(chave(d)))d.open=true});upd();cab();aplicaTrava();hidrataFotos();document.querySelectorAll('.hs').forEach(p=>{const v=p.querySelector('.vc.on');if(v)p.scrollLeft+=v.getBoundingClientRect().left-p.getBoundingClientRect().left-60})}
+ $('#app').innerHTML=(tab!=='ajustes'?travaH():'')+V[tab]();if(tab==='ajustes'&&FIN.ok&&FIN.adm)finCarrega();if(ab.length)document.querySelectorAll('#app details').forEach(d=>{if(ab.includes(chave(d)))d.open=true});upd();cab();aplicaTrava();hidrataFotos();document.querySelectorAll('.hs').forEach(p=>{const v=p.querySelector('.vc.on');if(v)p.scrollLeft+=v.getBoundingClientRect().left-p.getBoundingClientRect().left-60})}
 function ir(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
 addEventListener('online',()=>{cab();syAgenda(1500)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syAgenda(1500)});setInterval(()=>{if(!document.hidden)syAgenda(100)},20000);setTimeout(()=>syAgenda(100),2500);addEventListener('offline',cab);
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)ir(b.dataset.t)});
 $('#bCfg').onclick=()=>ir(tab==='ajustes'?'plano':'ajustes');
 const A=$('#app');
-A.addEventListener('input',e=>{const el=e.target;if(el.type==='file')return;if(travado()&&(el.dataset.k||el.dataset.u))return;
+A.addEventListener('input',e=>{const el=e.target;if(el.type==='file')return;if(travado()&&(el.dataset.k||el.dataset.p||el.dataset.u))return;
+ if(el.id==='incVal'){incVal=el.checked;return}
+ if(el.dataset.p){setPreco(el.value);return upd()}
  if(el.dataset.k){setp(el.dataset.k,el.value);salvar();upd()}
  else if(el.dataset.u){S.ui[el.dataset.u]=el.value;salvar()}
  else if(el.dataset.c){const c=el.dataset.c;if(c==='fazTxt')cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(c==='cliTxt')cfg.clientes=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(c==='cxKg'||c==='sobre')cfg[c]=el.value.trim();else{const n=num(el.value);if(ok(n))cfg[c]=n}salvar()}
@@ -657,7 +710,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  const re=()=>{salvar();render()};
  if(a==='fzDD')return fzPick();
  if(a==='seg'){const p=b.dataset.p;setp(p,p==='meta'&&get(p)===v?'':v);return re()}
- if(a==='addViv'||a==='addVivTxt'){const n=a==='addViv'?v:($('#vivNovo').value||'').trim();if(!n)return toast('Digite o nome do viveiro');if(S.viv.some(x=>x.viv.trim()===n.trim()))return toast('Este viveiro já está na ordem');S.lixo=S.lixo.filter(x=>!(x.tipo==='viv'&&x.item.viv===n));S.viv.push({viv:n,prevKg:'',ini:'',fim:'',obs:'',area:ok(area(n))?area(n):'',t:iso()});if(!S.ui.viv)S.ui.viv=n;return re()}
+ if(a==='addViv'||a==='addVivTxt'){const n=a==='addViv'?v:($('#vivNovo').value||'').trim();if(!n)return toast('Digite o nome do viveiro');if(S.viv.some(x=>x.viv.trim()===n.trim()))return toast('Este viveiro já está na ordem');S.lixo=S.lixo.filter(x=>!(x.tipo==='viv'&&x.item.viv===n));S.viv.push({viv:n,prevKg:'',ini:'',fim:'',obs:'',area:ok(area(n))?area(n):'',t:iso()});puxaPrev(S);if(!S.ui.viv)S.ui.viv=n;return re()}
  if(a==='rmViv'){const i=+b.dataset.i,x=S.viv[i];if(!x)return;if(S.cx.some(c=>c.viv===x.viv))return toast('Este viveiro já tem caixas lançadas — apague-as antes');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remover'}},3000);return}S.viv.splice(i,1);S.lixo.push({tipo:'viv',item:x,quando:iso()});return re()}
  if(a==='mvViv'){const i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=S.viv.length)return;[S.viv[i],S.viv[j]]=[S.viv[j],S.viv[i]];return re()}
  if(a==='selViv'){S.ui.viv=v;return re()}
@@ -684,11 +737,14 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='mareUpd'){b.disabled=true;await mareBaixar(true);b.disabled=false;return}
  if(a==='mareAqui'){toast('Buscando sua localização…',8000);const loc=await pegaLocal();if(!loc)return toast('Localização não disponível');cfg.mare.lat=+loc.lat.toFixed(3);cfg.mare.lon=+loc.lon.toFixed(3);salvarJa();render();return mareBaixar(true)}
  if(a==='syLigar'){const c=($('#syCod').value||'').trim().toUpperCase();if(!c)return toast('Digite o código da fazenda');if(!DEV.email)return toast('Salve seu e-mail acima primeiro');if(!navigator.onLine)return toast('Precisa de internet para ligar');b.disabled=true;
-  try{const r=await rpc('sync_ping',{p_codigo:c,p_email:DEV.email});if(!r.ok){b.disabled=false;return toast('Código ou e-mail não autorizado',3500)}SY.cod=c;SY.desde=null;SY.pend=lista.map(p=>p.id);ls.set(KSY,SY);await sincronizar(true)}catch(err){toast('Não conectou: '+(err.message||err),3500)}b.disabled=false;render();return}
+  try{const r=await rpc('sync_ping',{p_codigo:c,p_email:DEV.email});if(!r.ok){b.disabled=false;return toast('Código ou e-mail não autorizado',3500)}SY.cod=c;SY.desde=null;SY.pend=lista.map(p=>p.id);ls.set(KSY,SY);await sincronizar(true);pnUlt=0;painelSync()}catch(err){toast('Não conectou: '+(err.message||err),3500)}b.disabled=false;render();return}
  if(a==='sySync'){await sincronizar(true);render();return}
- if(a==='salvaEmail'){const m=($('#devEmail').value||'').trim().toLowerCase();if(m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('E-mail inválido');DEV.email=m;ls.set(KD,DEV);if(SY.cod)syAgenda(800);lista.forEach(q=>(q.devs||[]).forEach(d=>{if(d.id===DEV.id)d.email=m}));salvarJa();toast('Identificação salva');return re()}
+ if(a==='finEntrar'){const s=$('#finS').value;if(s.length<6)return toast('A senha tem pelo menos 6 caracteres');if(!navigator.onLine)return toast('Precisa de internet para liberar');b.disabled=true;try{const r=await rpc('desp_fin_entrar',{p_codigo:SY.cod,p_email:DEV.email,p_chave:s});if(r.st!=='ok')toast(finMsg(r.st),4000);else{FIN={ok:true,adm:!!r.adm,chave:s,v:{},pend:[]};ls.set(KF,FIN);await valSync();toast(r.nova?'Senha criada — valores liberados ✓':'Valores liberados ✓',3500);render()}}catch(err){toast('Não conectou: '+(err.message||err),3500)}b.disabled=false;return}
+ if(a==='finSair'){await valSync();if(FIN.pend.length)return toast('Há preço ainda não enviado ao banco — sincronize com internet antes',4000);finZera();toast('Valores escondidos neste aparelho');return render()}
+ if(a==='finLista'){if(!finC)return toast('Aguarde carregar a lista');b.disabled=true;await finCarrega($('#finL').value.split(/[\s,;]+/).filter(Boolean));b.disabled=false;return}
+ if(a==='salvaEmail'){const m=($('#devEmail').value||'').trim().toLowerCase();if(m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('E-mail inválido');if(m!==(DEV.email||'')&&FIN.ok){await valSync();if(FIN.pend.length)return toast('Há preço ainda não enviado ao banco — sincronize antes de trocar o e-mail',4000);finZera()}DEV.email=m;ls.set(KD,DEV);if(SY.cod)syAgenda(800);lista.forEach(q=>(q.devs||[]).forEach(d=>{if(d.id===DEV.id)d.email=m}));salvarJa();toast('Identificação salva');return re()}
  if(a==='relatorio')return imprimir();
- if(a==='backupTudo'){salvarJa();const fotos={};try{(await fotoAll()).forEach(x=>{if(x&&x.d)fotos[x.id]=x.d})}catch(err){}const txt=JSON.stringify({app:'despesca-offline',tipo:'backup-completo',exportado:iso(),aparelho:DEV,despescas:lista,fotos});const nome=`backup_despescas_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
+ if(a==='backupTudo'){salvarJa();const fotos={};try{(await fotoAll()).forEach(x=>{if(x&&x.d)fotos[x.id]=x.d})}catch(err){}const txt=JSON.stringify({app:'despesca-offline',tipo:'backup-completo',exportado:iso(),aparelho:DEV,despescas:lista,fotos},(k,v)=>k==='preco'?undefined:v);const nome=`backup_despescas_${hoje()}.json`;if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
  if(a==='instOk'){ls.set('mp_inst_ok',1);return render()}
  if(a==='instalar'){if(instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;render()})}return}
  if(a==='finalizar'){if(travado()){b.dataset.a='reabrir';return b.click()}S.status='finalizado';S.finalizado={t:iso(),dev:DEV.id,mare:mareTxt()};salvarJa();if(!S.local)marcaLocal('finalizada',true);toast('Despesca finalizada.');return render()}
@@ -712,9 +768,9 @@ async function relatorioH(){const r=C(),e=esc;const kv=L=>`<div class="kv">${L.m
  const fotos={};for(const b of S.bio)for(const id of b.fotos||[])fotos[id]=await fotoGet(id);const md=mareDia(S.data);
  let mapa='';if(r.cap&&r.noMapa>0){mapa=`<section><h2>Mapa de carga (cabine em cima)</h2><div class="mapa" style="grid-template-columns:repeat(${r.col},1fr)">`;for(let i=0;i<r.fil;i++)for(let j=0;j<r.col;j++){const cs=r.cx.filter(c=>c.pos===i+','+j),n=cs.reduce((s,c)=>s+c.nn,0);mapa+=cs.length?`<div style="background:${corViv(cs[0].viv)};color:#fff;border-color:transparent"><b>${e(cs[0].viv.trim())}</b><br>${f(n)}${cs[0].bio?' · '+e(bioNome(cs[0].bio)):''}</div>`:'<div></div>'}mapa+='</div></section>'}
  return`<div class="rh"><div>${logo}<h1><span>Relatório</span> <span>de</span> <span>despesca</span></h1><div class="rs">${e([S.fazenda,dBR(S.data)+(S.hora?' '+S.hora:''),S.cliente].filter(Boolean).join(' · '))}</div></div><div class="rs" style="text-align:right">Status: <b>${S.status==='rascunho'?'em andamento':'finalizada'}</b><br>Responsável: ${e(S.resp||'—')}</div></div>
- <section><div class="kpis"><div><b>${ok(r.kgLiq)?f(r.kgLiq)+' kg':'—'}</b><span>kg faturados</span></div><div><b>${f(r.cheias)}${ok(r.alvo)?' / '+f(r.alvo):''}</b><span>caixas cheias / carga</span></div><div><b>${ok(r.gram)?f(r.gram,2)+' g':'—'}</b><span>gramatura (${r.modo==='porbio'?'ponderada':'média simples'})</span></div><div><b>${ok(r.pk)?f(r.pk,0):'—'}</b><span>camarões por kg</span></div>
+ <section><div class="kpis"><div><b>${ok(r.kgLiq)?f(r.kgLiq)+' kg':'—'}</b><span>kg faturados</span></div><div><b>${f(r.cheias)}${ok(r.alvo)?' / '+f(r.alvo):''}</b><span>caixas cheias / carga</span></div><div><b>${ok(r.gram)?f(r.gram,2)+' g':'—'}</b><span>gramatura (${r.modo==='porbio'?'ponderada':'média simples'})</span></div>${comVal()?`<div><b>${brl(r.valor)}</b><span>valor da carga</span></div>`:`<div><b>${ok(r.pk)?f(r.pk,0):'—'}</b><span>camarões por kg</span></div>`}
  <div><b>${ok(r.prevTot)?f(r.prevTot)+' kg':'—'}</b><span>previsão</span></div><div><b>${ok(r.pctPrev)?pct(r.pctPrev,0):'—'}</b><span>saiu do viveiro vs previsão</span></div><div><b>${ok(r.difGram)?(r.difGram>=0?'+':'')+pct(r.difGram):'—'}</b><span>gramatura vs negociada</span></div><div><b>${r.eqTot>0?brl(r.eqTot):'—'}</b><span>equipe${ok(r.eqKg)?' · '+brl(r.eqKg)+'/kg':''}</span></div></div></section>
- <section><h2>Negociação e carga</h2>${kv([['Cliente',S.cliente||'—'],['Destino',S.destino||'—'],['Caminhão',[S.placa,S.motorista].filter(Boolean).join(' · ')||'—'],['Gramatura negociada',r.gramNeg>0?f(r.gramNeg,2)+' g':'—'],['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],['Kg por caixa',f(r.cxKg,2)],['Sobrepeso',r.sobKg>0?f(r.sobKg*1000)+' g/cx':'sem'],['Kg saindo do viveiro',ok(r.kgBru)?f(r.kgBru):'—'],['Caixas previstas',S.cxPrev||'—'],['Caixas que vieram',S.cxVieram||'—'],['Faltam para fechar',ok(r.faltam)?(r.faltam>0?f(r.faltam):'carga fechada'):'—'],['Camarões/kg',ok(r.pk)?f(r.pk,0):'—'],['Camarões (est.)',ok(r.pecas)?f(r.pecas):'—'],['Local (GPS)',S.local?fmtLoc(S.local):'—']])}</section>
+ <section><h2>Negociação e carga</h2>${kv([['Cliente',S.cliente||'—'],['Destino',S.destino||'—'],['Caminhão',[S.placa,S.motorista].filter(Boolean).join(' · ')||'—'],['Gramatura negociada',r.gramNeg>0?f(r.gramNeg,2)+' g':'—'],...(comVal()?[['Preço',ok(r.preco)?brl(r.preco)+'/kg':'—']]:[]),['Metabissulfito',S.meta?(S.meta+(S.metaObs?' · '+S.metaObs:'')):'—'],['Kg por caixa',f(r.cxKg,2)],['Sobrepeso',r.sobKg>0?f(r.sobKg*1000)+' g/cx':'sem'],['Kg saindo do viveiro',ok(r.kgBru)?f(r.kgBru):'—'],['Caixas previstas',S.cxPrev||'—'],['Caixas que vieram',S.cxVieram||'—'],['Faltam para fechar',ok(r.faltam)?(r.faltam>0?f(r.faltam):'carga fechada'):'—'],['Camarões/kg',ok(r.pk)?f(r.pk,0):'—'],['Camarões (est.)',ok(r.pecas)?f(r.pecas):'—'],['Local (GPS)',S.local?fmtLoc(S.local):'—']])}</section>
  <section><h2>Viveiros (na ordem de despesca)</h2><table><thead><tr><th>#</th><th>Viveiro</th><th class="n">Área (ha)</th><th class="n">Previsão (kg)</th><th class="n">Caixas</th><th class="n">Kg</th><th class="n">% prev.</th><th class="n">Gram. (g)</th><th>Início</th><th>Fim</th><th class="n">Horas</th><th class="n">kg/h</th></tr></thead><tbody>
  ${r.viv.map(v=>`<tr><td>${v.i+1}</td><td><b>${e(v.viv.trim())}</b></td><td class="n">${f(v.area,2)}</td><td class="n">${v.prev>0?f(v.prev):'—'}</td><td class="n">${f(v.cxs)}</td><td class="n"><b>${f(v.kg)}</b></td><td class="n">${pct(v.pct,0)}</td><td class="n">${f(v.gram,2)}</td><td>${v.ini?e(hd(v.ini)):'—'}</td><td>${v.fim?e(hd(v.fim)):'—'}</td><td class="n">${f(v.dur,1)}</td><td class="n">${f(v.kgh)}</td></tr>`).join('')}
  <tr class="tot"><td colspan="3">Total</td><td class="n">${ok(r.prevTot)?f(r.prevTot):'—'}</td><td class="n">${f(r.cheias)}</td><td class="n">${f(r.kgLiq)}</td><td class="n">${pct(r.pctPrev,0)}</td><td class="n">${f(r.gram,2)}</td><td colspan="2">${ok(r.ini)?e(hm(r.ini)+(ok(r.fim)?' – '+hm(r.fim):'')):''}</td><td class="n">${f(r.durTot,1)}</td><td></td></tr></tbody></table></section>
@@ -754,18 +810,21 @@ const API='https://app.meupescado.com.br/api/1.1/';
 async function req(url,opt={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opt,signal:c.signal});const j=await r.json().catch(()=>({}));return{r,j}}finally{clearTimeout(t)}}
 async function login(){const em=$('#mpE').value.trim(),se=$('#mpS').value;if(!em||!se)return toast('Informe e-mail e senha');if(!navigator.onLine)return toast('Sem internet agora — tente quando tiver sinal');
  toast('Conectando…',15000);try{const{r,j}=await req(API+'wf/flutterflow_login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,senha:se})});
-  const x=j.response||{};if(!r.ok||!x.token)throw new Error(j.message||'Login recusado');cfg.mp={email:em,token:x.token,uid:x.user_id,exp:Date.now()+(+x.expires||86400)*1000};salvarJa();toast('Conectado');render()}
+  const x=j.response||{};if(!r.ok||!x.token)throw new Error(j.message||'Login recusado');cfg.mp={email:em,token:x.token,uid:x.user_id,exp:Date.now()+(+x.expires||86400)*1000};salvarJa();toast('Conectado');render();pnUlt=0;painelSync()}
  catch(err){toast(err.name==='AbortError'?'Internet lenta demais — nada foi alterado':err instanceof TypeError?'Sem conexão com o Meu Pescado — tente com sinal melhor':'Não conectou: '+err.message,4000)}}
-async function atualizarViv(b){if(!navigator.onLine)return toast('Sem internet — a lista atual continua valendo');b.disabled=true;b.textContent='Buscando…';
- try{const cons=encodeURIComponent(JSON.stringify([{key:'os_status',constraint_type:'in',value:['Em preparação','Ocupado']}]));let all=[],cur=0;
-  for(let k=0;k<10;k++){const{r,j}=await req(`${API}obj/tanque?limit=100&cursor=${cur}&constraints=${cons}`,{headers:{Authorization:'Bearer '+cfg.mp.token}});
-   if(r.status===401){cfg.mp={email:cfg.mp.email};salvarJa();throw new Error('Sessão expirou — conecte de novo')}if(!r.ok||!j.response||!Array.isArray(j.response.results))throw new Error('Resposta inválida do servidor');
-   all=all.concat(j.response.results);if(!j.response.remaining)break;if(k===9)throw new Error('Lista grande demais');cur+=j.response.results.length}
-  const lst=all.map(t=>({n:String(t.nome_tanque||'').trim(),m2:+t['tamanho_m²'],st:t.os_status})).filter(t=>t.n);if(!lst.length)throw new Error('Nenhum viveiro retornado');
-  const nv=lst.map(t=>{const old=cfg.viv.find(v=>v.n.trim()===t.n.trim());return{n:old?old.n:t.n,fz:old?old.fz:'',a:ok(t.m2)&&t.m2>0?String(+(t.m2/1e4).toFixed(4)).replace('.',','):(old?old.a:''),prep:t.st==='Em preparação'}});
-  const extra=cfg.viv.filter(v=>!nv.some(x=>x.n.trim()===v.n.trim())&&lista.some(q=>q.viv.some(p=>p.viv===v.n)));
-  cfg.viv=nv.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=iso();salvarJa();toast(`${nv.filter(v=>!v.prep).length} ocupados · ${nv.length} viveiros atualizados`,3500);render()}
- catch(err){toast(err.name==='AbortError'?'Internet lenta demais — lista anterior mantida':err instanceof TypeError?'Sem conexão com o Meu Pescado — lista anterior mantida':err.message+' — lista anterior mantida',4500);render()}}
+async function mpTudo(tipo,cons,campos){let all=[],cur=0;for(let k=0;k<10;k++){const{r,j}=await req(`${API}obj/${tipo}?limit=100&cursor=${cur}&constraints=${encodeURIComponent(JSON.stringify(cons))}`,{headers:{Authorization:'Bearer '+cfg.mp.token}});
+  if(r.status===401){cfg.mp={email:cfg.mp.email};salvarJa();throw new Error('Sessão expirou — conecte de novo')}if(!r.ok||!j.response||!Array.isArray(j.response.results))throw new Error('Resposta inválida do servidor');
+  /* guarda só os campos usados: custos e preços do lote não entram no app */
+  all=all.concat(j.response.results.map(x=>{const o={};campos.forEach(c=>o[c]=x[c]);return o}));if(!j.response.remaining)return all;cur+=j.response.results.length}throw new Error('Lista grande demais')}
+async function atualizarViv(b){const quieto=!b;if(!navigator.onLine)return quieto||toast('Sem internet — os dados atuais continuam valendo');if(b){b.disabled=true;b.textContent='Buscando…'}
+ try{const tq=(await mpTudo('tanque',[{key:'os_status',constraint_type:'in',value:['Em preparação','Ocupado']}],['nome_tanque','tamanho_m²','os_status','fk_lote_atual'])).filter(t=>String(t.nome_tanque||'').trim());if(!tq.length)throw new Error('Nenhum viveiro retornado');
+  const ids=tq.filter(t=>t.os_status==='Ocupado'&&t.fk_lote_atual).map(t=>t.fk_lote_atual);let lt=[];for(let i=0;i<ids.length;i+=40)lt=lt.concat(await mpTudo('lote',[{key:'_id',constraint_type:'in',value:ids.slice(i,i+40)}],['_id','nome_lote','biomassa','biometria','populacao_atual','data_ultima_biometria']));
+  if(ids.length&&!lt.length)throw new Error('O Meu Pescado não devolveu os lotes');
+  const viv=tq.map(t=>{const l=t.os_status==='Ocupado'&&lt.find(x=>x._id===t.fk_lote_atual)||{},m2=+t['tamanho_m²'];let d='';if(l.data_ultima_biometria){const q=new Date(l.data_ultima_biometria);if(ok(q.getTime()))d=q.getFullYear()+'-'+String(q.getMonth()+1).padStart(2,'0')+'-'+String(q.getDate()).padStart(2,'0')}
+   return{n:String(t.nome_tanque).trim(),a:m2>0?String(+(m2/1e4).toFixed(4)).replace('.',','):'',prep:t.os_status==='Em preparação',kg:+l.biomassa||0,g:+l.biometria||0,pop:+l.populacao_atual||0,d,lote:l.nome_lote||''}});
+  const t=altN(cfg.painel&&cfg.painel.t);if(aplicaPainel({t,viv})){cfg.painel.meu=true;salvarJa()}
+  if(b){toast(`${viv.filter(v=>!v.prep).length} ocupados · biomassa e biometria atualizadas`,3500);render();pnUlt=0;painelSync()}else rendSuave()}
+ catch(err){if(quieto)return;toast(err.name==='AbortError'?'Internet lenta demais — dados anteriores mantidos':err instanceof TypeError?'Sem conexão com o Meu Pescado — dados anteriores mantidos':err.message+' — dados anteriores mantidos',4500);render()}}
 
 /* ============ agenda de despescas ============ */
 const haQ=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return !ok(m)?'':m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':'em '+dBR(String(t).slice(0,10))};
@@ -802,7 +861,7 @@ if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname
  const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{})};chk();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('online',chk);setInterval(chk,10*60*1000)}).catch(()=>{});
  const hadCtrl=!!navigator.serviceWorker.controller&&/\/despesca\//.test((navigator.serviceWorker.controller||{}).scriptURL||'');let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!hadCtrl)return;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input,textarea,select')&&ae.value){$('#upd').classList.add('on');$('#bUpd').onclick=()=>{salvarJa();location.reload()};return}rl=true;salvarJa();location.reload()})}
-render();salvarJa();registraAcesso();
+render();salvarJa();registraAcesso();setTimeout(painelSync,1200);addEventListener('online',()=>setTimeout(painelSync,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)painelSync()});setInterval(()=>{if(!document.hidden)painelSync()},5*6e4);
 {const M=cfg.mare;if(navigator.onLine&&(!M.fit||!M.em||Date.now()-new Date(M.em).getTime()>3*864e5))setTimeout(()=>mareBaixar(false),3500)}
 }
 </script>
