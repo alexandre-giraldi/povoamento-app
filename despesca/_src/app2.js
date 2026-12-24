@@ -10,7 +10,7 @@ const V={
 plano:()=>{const fora=cfg.viv.filter(v=>vivNaFz(v)&&!S.viv.some(x=>x.viv===v.n));const oc=fora.filter(v=>!v.prep),pp=fora.filter(v=>v.prep);
  return`${instalarH()}<div class="card"><h2>Programação</h2><p class="mut">Quando, de onde e para quem</p><div class="st">
  <div class="g2">${IN('data','Dia da despesca',{t:'date'})}${IN('hora','Início previsto',{t:'time'})}</div>
- ${fzList().length?`<div><label>Fazenda${fzList().length>1?' (pode marcar mais de uma)':''}</label><div class="row" style="flex-wrap:wrap;margin-top:4px">${fzList().map(z=>`<button class="chip ${fzSel().includes(z)?'on':''}" style="flex:1 1 40%" data-a="togFz" data-v="${esc(z)}"><b>${esc(z)}</b></button>`).join('')}</div></div>`:TX('fazenda','Fazenda')}
+ ${fzList().length?`<div><label>Fazenda${fzList().length>1?' (pode marcar mais de uma)':''}</label>${fzBtn()}</div>`:TX('fazenda','Fazenda')}
  <label>Para quem vai (cliente / comprador)<input data-k="cliente" value="${esc(S.cliente)}" list="dlCli" autocapitalize="words" enterkeyhint="next"><datalist id="dlCli">${cfg.clientes.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
  <div class="g2">${TX('destino','Destino (cidade/planta)')}${TX('resp','Responsável na fazenda')}</div>
  <div class="g2">${TX('placa','Placa do caminhão')}${TX('motorista','Motorista')}</div></div></div>

@@ -1,11 +1,11 @@
-const APP_VER='v1 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v2 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
 const iso=()=>new Date().toISOString();
 async function marcaLocal(motivo,quieto){const loc=await pegaLocal();if(!loc){if(!quieto)toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);salvarJa();if(tab==='resumo')upd();if(!quieto)toast('Local registrado ('+loc.prec+' m)')}
 const travado=()=>S&&S.status!=='rascunho';
-const MUT=new Set(['seg','togFz','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','regLocal','togMeta']);
+const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','regLocal','togMeta']);
 const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* app público: sem dados de nenhuma fazenda. Se o app de Povoamento já foi usado neste navegador, aproveita os viveiros e o login de lá. */
@@ -108,7 +108,7 @@ const hBR=s=>s?(String(s).split('T')[1]||String(s)).slice(0,5):'';
 const dtBR=s=>s?dBR(String(s).split('T')[0])+' '+hBR(s):'—';
 const fzSel=()=>String(S.fazenda||'').split(' + ').map(x=>x.trim()).filter(Boolean);
 const fzList=()=>{const l=(cfg.fazendas&&cfg.fazendas.length?cfg.fazendas.slice():[...new Set(cfg.viv.map(v=>v.fz).filter(Boolean))]);fzSel().forEach(f=>{if(!l.includes(f))l.push(f)});return l};
-const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};
+const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};function togFz(v){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ')}const fzBtn=()=>{const s=fzSel();return `<button type="button" class="dd ${s.length?'':'vz'}" data-a="fzDD" aria-haspopup="dialog"><span>${s.length?esc((s.length>1?s.length+' fazendas: ':'')+s.join(' + ')):'Escolher fazenda'}</span></button>`};function fzPick(){const L=fzList(),d=$('#dlg');const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();$('#dlgB').innerHTML=`<h2 style="margin:0">Fazenda</h2><p class="mut" style="margin:2px 0 0">Toque para marcar. Pode marcar mais de uma.</p>${L.length>7?'<input id="fzQ" type="search" placeholder="Buscar fazenda" autocomplete="off" style="margin-top:10px">':''}<div class="ddl" id="fzL"></div><p class="mut" id="fzN" style="margin:0 0 10px"></p><button class="btn w" id="fzOk">Concluir</button>`;const des=()=>{const s=fzSel(),q=nrm(($('#fzQ')||{}).value||'');const m=L.filter(f=>!q||nrm(f).includes(q));$('#fzL').innerHTML=m.length?m.map(f=>`<button type="button" class="ddi ${s.includes(f)?'on':''}" role="checkbox" aria-checked="${s.includes(f)}" data-v="${esc(f)}"><i></i><span>${esc(f)}</span></button>`).join(''):'<p class="mut" style="margin:0">Nenhuma fazenda com esse nome.</p>';$('#fzN').textContent=s.length?s.length+' marcada'+(s.length>1?'s':'')+' de '+L.length:'Nenhuma marcada · '+L.length+' fazenda'+(L.length>1?'s':'')};des();if($('#fzQ'))$('#fzQ').oninput=des;$('#fzL').onclick=e=>{const b=e.target.closest('.ddi');if(!b)return;const y=$('#fzL').scrollTop;togFz(b.dataset.v);salvar();des();$('#fzL').scrollTop=y};$('#fzOk').onclick=()=>d.close();d.addEventListener('close',()=>render(),{once:true});if(!d.open)d.showModal()}
 function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.viv||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
 const CORES=['#00759C','#FF6D00','#11845b','#7a4fd0','#c0322b','#b26f00','#0A2340','#d14a9a','#3f7d20','#5b6b7a'];
 const corViv=n=>{const i=S.viv.findIndex(v=>v.viv===n);return CORES[(i<0?9:i)%CORES.length]};

@@ -59,7 +59,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(travado()&&(MUT.has(a)||a==='addVivTxt'))return toast('Despesca finalizada — reabra para editar');
  if(a==='reabrir'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque de novo para reabrir';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Reabrir para edição'}},4000);return}S.status='rascunho';S.reaberto=(S.reaberto||[]).concat({t:iso(),dev:DEV.id});salvarJa();toast('Reaberta para edição');return render()}
  const re=()=>{salvar();render()};
- if(a==='togFz'){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ');return re()}
+ if(a==='fzDD')return fzPick();
  if(a==='seg'){const p=b.dataset.p;setp(p,p==='meta'&&get(p)===v?'':v);return re()}
  if(a==='addViv'||a==='addVivTxt'){const n=a==='addViv'?v:($('#vivNovo').value||'').trim();if(!n)return toast('Digite o nome do viveiro');if(S.viv.some(x=>x.viv.trim()===n.trim()))return toast('Este viveiro já está na ordem');S.lixo=S.lixo.filter(x=>!(x.tipo==='viv'&&x.item.viv===n));S.viv.push({viv:n,prevKg:'',ini:'',fim:'',obs:'',area:ok(area(n))?area(n):'',t:iso()});if(!S.ui.viv)S.ui.viv=n;return re()}
  if(a==='rmViv'){const i=+b.dataset.i,x=S.viv[i];if(!x)return;if(S.cx.some(c=>c.viv===x.viv))return toast('Este viveiro já tem caixas lançadas — apague-as antes');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remover'}},3000);return}S.viv.splice(i,1);S.lixo.push({tipo:'viv',item:x,quando:iso()});return re()}

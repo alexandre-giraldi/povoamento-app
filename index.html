@@ -99,7 +99,7 @@ main{padding:14px 12px calc(92px + var(--sab));max-width:640px;margin:0 auto}
 .ch{display:grid;gap:8px}
 .chip{border:2px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;text-align:left;width:100%}
 .chip b{display:block;font-size:15px}.chip span{font-size:13px;color:var(--mut)}
-.chip.on{border-color:var(--teal);background:var(--tl)}
+.chip.on{border-color:var(--teal);background:var(--tl)}.dd{display:block;width:100%;min-height:48px;margin-top:4px;padding:11px 34px 11px 12px;border:1px solid #C9D6E4;border-radius:12px;font-size:17px;text-align:left;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d7581' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}.dd span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd.vz{color:var(--mut)}.ddl{display:grid;gap:6px;max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain;margin:10px 0 8px}.ddi{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:16px;font-weight:600;text-align:left;color:var(--ink)}.ddi span{overflow-wrap:anywhere}.ddi i{flex:0 0 22px;height:22px;border:2px solid #9FB3C8;border-radius:6px;background:#fff}.ddi.on{border-color:var(--teal);background:var(--tl)}.ddi.on i{border-color:var(--teal);background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='11'%3E%3Cpath d='M1.5 5.5l3.5 3.5 7.5-7.5' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat center}
 .c1.on{border-color:var(--ok);background:var(--okl)}.c3.on{border-color:var(--warn);background:var(--wl)}.c4.on{border-color:var(--bad);background:var(--bl)}
 .it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .ith{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v29 · 24/12/2026';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v30 · 24/12/2026';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -194,7 +194,7 @@ async function registraAcesso(){const ac=ls.get(KAC,[]);const a={t:new Date().to
  const loc=await pegaLocal();if(loc){a.local=loc;ls.set(KAC,ac)}}
 async function marcaLocalPov(motivo){const loc=await pegaLocal();if(!loc){toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);S.devs=S.devs||[];salvarJa();if(tab==='chegada'||tab==='resumo')upd();toast('Local registrado ('+loc.prec+' m)')}
 const travado=()=>S&&S.status!=='rascunho';
-const MUT=new Set(['seg','st','agora','addTf','addAm','del','togViv','addOutro','aplDens','lancar','restItem','regLocal','togFz','marcarEnvX']);
+const MUT=new Set(['seg','st','agora','addTf','addAm','del','togViv','addOutro','aplDens','lancar','restItem','regLocal','fzDD','marcarEnvX']);
 const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const VIV0=[]; /* app público: sem dados de nenhuma fazenda — cada usuário cadastra ou importa do Meu Pescado */
@@ -263,7 +263,7 @@ const TX=(p,l,ph='')=>`<label>${l}<input data-k="${p}" value="${esc(get(p))}" pl
 function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,ms)}
 const fzSel=()=>String(S.fazenda||'').split(' + ').map(x=>x.trim()).filter(Boolean);
 const fzList=()=>{const l=(cfg.fazendas&&cfg.fazendas.length?cfg.fazendas:[...new Set(cfg.viv.map(v=>v.fz).filter(Boolean))]);fzSel().forEach(f=>{if(!l.includes(f))l.push(f)});return l};
-const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};
+const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};function togFz(v){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ')}const fzBtn=()=>{const s=fzSel();return `<button type="button" class="dd ${s.length?'':'vz'}" data-a="fzDD" aria-haspopup="dialog"><span>${s.length?esc((s.length>1?s.length+' fazendas: ':'')+s.join(' + ')):'Escolher fazenda'}</span></button>`};function fzPick(){const L=fzList(),d=$('#dlg');const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();$('#dlgB').innerHTML=`<h2 style="margin:0">Fazenda</h2><p class="mut" style="margin:2px 0 0">Toque para marcar. Pode marcar mais de uma.</p>${L.length>7?'<input id="fzQ" type="search" placeholder="Buscar fazenda" autocomplete="off" style="margin-top:10px">':''}<div class="ddl" id="fzL"></div><p class="mut" id="fzN" style="margin:0 0 10px"></p><button class="btn w" id="fzOk">Concluir</button>`;const des=()=>{const s=fzSel(),q=nrm(($('#fzQ')||{}).value||'');const m=L.filter(f=>!q||nrm(f).includes(q));$('#fzL').innerHTML=m.length?m.map(f=>`<button type="button" class="ddi ${s.includes(f)?'on':''}" role="checkbox" aria-checked="${s.includes(f)}" data-v="${esc(f)}"><i></i><span>${esc(f)}</span></button>`).join(''):'<p class="mut" style="margin:0">Nenhuma fazenda com esse nome.</p>';$('#fzN').textContent=s.length?s.length+' marcada'+(s.length>1?'s':'')+' de '+L.length:'Nenhuma marcada · '+L.length+' fazenda'+(L.length>1?'s':'')};des();if($('#fzQ'))$('#fzQ').oninput=des;$('#fzL').onclick=e=>{const b=e.target.closest('.ddi');if(!b)return;const y=$('#fzL').scrollTop;togFz(b.dataset.v);salvar();des();$('#fzL').scrollTop=y};$('#fzOk').onclick=()=>d.close();d.addEventListener('close',()=>render(),{once:true});if(!d.open)d.showModal()}
 function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.plano||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
 const ST_CH=[{t:'Excelente',d:'Natação ativa, contra a corrente, resposta rápida, sem mortos'},{t:'Boa',d:'Ativas, poucas letárgicas, mortalidade desprezível'},{t:'Regular',d:'Muitas no fundo/letárgicas, alguma mortalidade'},{t:'Ruim',d:'Letargia geral, mortos visíveis, cor alterada'}];
 const ST_AL=[{t:'Intestino cheio',d:'Maioria com trato cheio e contínuo'},{t:'Parcial',d:'Falhas no trato ou parte vazia'},{t:'Vazio',d:'Maioria sem alimento'},{t:'Não avaliado',d:'Sem observação em lupa'}];
@@ -331,7 +331,7 @@ const seg=(p,opts)=>`<div class="seg">${opts.map(o=>`<button data-a="seg" data-p
 const V={
 compra:()=>`${instalarH()}<div class="card"><h2>Identificação</h2><p class="mut">Data, local e fornecedor do lote</p><div class="st">
  <div class="g2">${IN('data','Data',{t:'date'})}${IN('hora','Hora',{t:'time'})}</div>
- <div><label>Fazenda(s) <span class="mut">· marque uma ou mais</span></label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${fzList().length?'':'<p class="mut" style="margin:0">Nenhuma fazenda cadastrada — adicione na engrenagem (Ajustes › Fazendas).</p>'}${fzList().map(f=>`<button class="chip ${fzSel().includes(f)?'on':''}" style="width:auto;padding:10px 14px" data-a="togFz" data-v="${esc(f)}"><b>${esc(f)}</b></button>`).join('')}</div></div>
+ <div><label>Fazenda(s) <span class="mut">· pode marcar mais de uma</span></label>${fzList().length?fzBtn():'<p class="mut" style="margin:4px 0 0">Nenhuma fazenda cadastrada — adicione na engrenagem (Ajustes › Fazendas).</p>'}</div>
  <label>Fornecedor<input data-k="forn" list="dlF" value="${esc(S.forn)}" autocomplete="off"></label><datalist id="dlF">${cfg.forn.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
  <div class="g2">${TX('lab','Lote / tanque do lab')}${TX('resp','Responsável')}</div></div></div>
 <div class="card"><h2>Nota fiscal</h2><p class="mut">Inclui a bonificação negociada em PL</p><div class="st">
@@ -518,7 +518,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(travado()&&MUT.has(a))return toast('Povoamento fechado — reabra para editar');
  if(a==='reabrir'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque de novo para reabrir';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Reabrir para edição'}},4000);return}S.status='rascunho';S.reaberto=(S.reaberto||[]).concat({t:new Date().toISOString(),dev:DEV.id});salvarJa();toast('Reaberto para edição');return render()}
  const re=()=>{salvar();render()};
- if(a==='togFz'){const l=fzSel();const i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);const ord=fzList();l.sort((x,y)=>ord.indexOf(x)-ord.indexOf(y));S.fazenda=l.join(' + ');return re()}
+ if(a==='fzDD')return fzPick();
  if(a==='seg'){setp(b.dataset.p,get(b.dataset.p)===v?'':v);return re()}
  if(a==='st'){S[b.dataset.f]=S[b.dataset.f]===v?'':v;return re()}
  if(a==='agora'){S.chegada=agoraDT();re();if(!S.local)marcaLocalPov('chegada');return}
