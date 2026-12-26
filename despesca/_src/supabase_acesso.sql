@@ -70,7 +70,7 @@ begin
     if n>0 then insert into acesso_log(evento,email,det) select 'bloqueado',email,'por '||p_eu.email from acessos where id=(b->>'id')::uuid; end if;
     return jsonb_build_object('ok',n>0);
   end if;
-  return jsonb_build_object('itens',(select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'email',a.email,'nome',a.nome,'adm',a.adm,'apps',a.apps,'eu',a.id=p_eu.id,'bloqueado',a.revogado_em,'ate',a.codigo_ate,'criado',a.criado_em,
+  return jsonb_build_object('envio',exists(select 1 from app_segredos where k='mail_url' and v<>''),'itens',(select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'email',a.email,'nome',a.nome,'adm',a.adm,'apps',a.apps,'eu',a.id=p_eu.id,'bloqueado',a.revogado_em,'ate',a.codigo_ate,'criado',a.criado_em,
       'aparelhos',(select coalesce(jsonb_agg(jsonb_build_object('app',d.app,'modelo',d.modelo,'ativado',d.ativado_em,'uso',d.ultimo_uso)),'[]'::jsonb) from acesso_aparelhos d where d.acesso=a.id)) order by a.revogado_em is not null,a.criado_em desc),'[]'::jsonb) from acessos a),
     'log',(select coalesce(jsonb_agg(to_jsonb(l)),'[]'::jsonb) from (select em,evento,email,app,det from acesso_log order by seq desc limit 30) l));
 end $$;
@@ -109,12 +109,12 @@ begin
   return jsonb_build_object('ok',true,'r',r);
 end $$;
 
--- fecha todas as portas antigas: só ficam públicas "acesso_ativar" e "api"
+-- fecha todas as portas antigas: só ficam públicas "acesso_ativar", "api" e as duas do código por e-mail (supabase_email.sql)
 do $$ declare f record; begin
   if exists(select 1 from pg_proc where pronamespace='public'::regnamespace and proname in ('sync_listar','sync_salvar') and position('_sync_ok(' in prosrc)=0) then raise exception 'sync_* sem conferencia de acesso'; end if;
   for f in select p.oid::regprocedure::text s, p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.prokind='f' and p.prorettype<>'event_trigger'::regtype loop
     execute 'revoke all on function '||f.s||' from public, anon, authenticated';
-    if f.proname in ('api','acesso_ativar') then execute 'grant execute on function '||f.s||' to anon'; end if;
+    if f.proname in ('api','acesso_ativar','acesso_pedir','acesso_mail') then execute 'grant execute on function '||f.s||' to anon'; end if;
   end loop; end $$;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
