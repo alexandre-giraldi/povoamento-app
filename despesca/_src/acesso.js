@@ -21,7 +21,7 @@ function acTela(msg,forca){document.body.classList.add('bloq');let t=$('#trava')
    AC={ap:r.ap,key,email:r.email,nome:r.nome||'',adm:!!r.adm};await acDB('readwrite',s=>s.put(AC,AC_APP));acEntra(true)}
   catch(e){b.disabled=false;M('Não deu certo: '+(e.name==='AbortError'?'internet lenta, tente de novo':e.message||e))}}}
 function acEntra(novo){if(DEV.email!==AC.email){DEV.email=AC.email;ls.set(KD,DEV)}if(novo||!SY.cod){SY.cod='aparelho';SY.desde=null;SY.erro='';SY.pend=lista.map(p=>p.id);ls.set(KSY,SY)}
- const t=$('#trava');if(t)t.remove();document.body.classList.remove('bloq');acPronto(novo)}
+ const t=$('#trava');if(t)t.remove();document.body.classList.remove('bloq');acPronto(novo);cadLiga()}
 async function acInicio(){if(window.top!==window.self){document.body.classList.add('bloq');document.body.textContent='';return}document.body.classList.add('bloq');let r=null,falha=false;try{r=await acDB('readonly',s=>s.get(AC_APP))}catch(e){falha=true}
  if(r&&r.key&&r.ap){AC=r;return acEntra(false)}SY.cod='';ls.set(KSY,SY);acTela(falha?'Este navegador não deixa guardar a chave de acesso. Saia do modo privado e tente de novo.':'')}
 /* cartão em Configurações */
@@ -39,3 +39,41 @@ async function acLista(){if(!AC||!AC.adm||!$('#acL'))return;$('#acNovo').onclick
   el.querySelectorAll('[data-acb]').forEach(b=>duas(b,async()=>{const x=await rpc('acesso_bloquear',{id:b.dataset.acb});if(x.erro)return acErro(x.erro);toast('Bloqueado');acLista()}));
   el.querySelectorAll('[data-acn]').forEach(b=>duas(b,async()=>{const a=r.itens.find(x=>x.id===b.dataset.acn),x=await rpc('acesso_bloquear',{id:a.id});if(x.erro)return acErro(x.erro);await acCria(a.email,a.nome||'',a.apps)}));
  }catch(e){const el=$('#acL');if(el)el.innerHTML='<p class="mut">Precisa de internet para ver a lista.</p>'}}
+
+/* ===== cadastro da fazenda (fazendas + viveiros) guardado no banco =====
+   Desce sozinho para todo aparelho liberado; só o administrador publica (o dele é a lista oficial, vinda do login dele no Meu Pescado).
+   Nada some: cada versão fica no histórico do banco e viveiro já usado em algum lançamento nunca sai da lista do aparelho. */
+let cdBusy=false,cdUlt=0,cdT=0;
+const cdN=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const cdUsado=n=>lista.some(q=>AC_APP==='pov'?(q.plano||[]).some(p=>p.viv===n)||(q.pes||[]).some(p=>p.viv===n):(q.viv||[]).some(p=>p.viv===n));
+const cdFaz=()=>{const l=(cfg.fazendas||[]).map(x=>String(x).trim()).filter(Boolean);cfg.viv.forEach(v=>{if(v.fz&&!l.includes(v.fz))l.push(v.fz)});return l};
+function cdFzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=cdN(v.n).replace(/[\d-].*$/,'');const s=new Set(cfg.viv.filter(x=>x.fz&&cdN(x.n).replace(/[\d-].*$/,'')===pre).map(x=>x.fz));if(pre&&s.size===1)v.fz=[...s][0]})}
+const cdPac=()=>({fazendas:cdFaz(),viv:cfg.viv.filter(v=>v&&String(v.n||'').trim()&&v.n!=='Novo').map(v=>({n:String(v.n).trim(),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep}))});
+/* n = nome do viveiro alterado ('@fz' = lista de fazendas); sem n = a lista inteira foi trocada (Meu Pescado, importação, renomear) */
+function cadMudou(n){if(!AC||!AC.adm)return;const c=cfg.cad||(cfg.cad={v:0});if(n==null||c.meu===1)c.meu=1;else{if(!Array.isArray(c.meu))c.meu=[];if(!c.meu.includes(n))c.meu.push(n)}clearTimeout(cdT);cdT=setTimeout(()=>cadSync(true),4000)}
+function cadAplica(r){const d=r&&r.dados,c=cfg.cad||(cfg.cad={v:0});if(!d||!Array.isArray(d.viv)||!(r.v>0))return false;
+ const srv=d.viv.filter(t=>t&&String(t.n||'').trim()).map(t=>({n:String(t.n).trim(),fz:String(t.fz||''),a:String(t.a||''),prep:!!t.prep}));if(!srv.length)return false;
+ if(c.meu!==1){const meus=Array.isArray(c.meu)?c.meu:[];
+  const novo=srv.map(t=>{const old=cfg.viv.find(v=>cdN(v.n)===cdN(t.n));return !old?t:meus.includes(old.n)?old:Object.assign({},old,{fz:t.fz||old.fz||'',a:t.a||old.a||'',prep:t.prep})});
+  const fora=cfg.viv.filter(v=>!srv.some(x=>cdN(x.n)===cdN(v.n))&&(v.n==='Novo'||meus.includes(v.n)||cdUsado(v.n)));
+  cfg.viv=novo.concat(fora).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));
+  if(!meus.includes('@fz')){const fz=(d.fazendas||[]).map(x=>String(x).trim()).filter(Boolean);if(fz.length)cfg.fazendas=fz}
+  cdFzCompleta();if(!meus.length)cfg.vivUpd=r.em||cfg.vivUpd}
+ c.v=r.v;c.em=r.em||'';c.por=r.por||'';c.n=srv.map(x=>cdN(x.n));return true}
+async function cadSync(forca,manual){if(!AC||cdBusy)return;if(!navigator.onLine){if(manual)toast('Sem internet agora — o cadastro desce sozinho quando tiver sinal',3500);return}if(!forca&&Date.now()-cdUlt<6e4)return;
+ const ae=document.activeElement;if(!manual&&tab==='ajustes'&&ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){clearTimeout(cdT);cdT=setTimeout(()=>cadSync(forca),4000);return}
+ cdBusy=true;cdUlt=Date.now();let mud=false,erro='';
+ try{for(let k=0;k<3;k++){const c=cfg.cad||(cfg.cad={v:0}),pac=c.meu&&AC.adm?cdPac():null,env=pac&&pac.viv.length?pac:null;
+   const r=await rpc('cad_sync',{p_base:c.v||0,p_dados:env});if(!r)break;
+   if(env&&!r.recusado&&r.v>0){c.meu=null;c.v=r.v;c.em=r.em||'';c.por=r.por||'';c.n=env.viv.map(x=>cdN(x.n));break}
+   if(!(r.v>0)||(!r.recusado&&r.v===c.v))break;
+   if(cadAplica(r))mud=true;if(!c.meu||!AC.adm)break}
+  ls.set(KC,cfg)}
+ catch(e){erro=e.name==='AbortError'?'internet lenta':String(e.message||e)}
+ finally{cdBusy=false}
+ if(mud){const a2=document.activeElement;if(!(a2&&$('#app').contains(a2)&&/INPUT|TEXTAREA|SELECT/.test(a2.tagName)))render()}
+ if(manual){const c=cfg.cad||{};toast(erro?'Não buscou o cadastro: '+erro:cfg.viv.length?`Cadastro da fazenda: ${cfg.viv.length} viveiros ✓`:c.v?'Cadastro recebido ✓':'O banco ainda não tem o cadastro da fazenda — peça ao administrador',4000);if(!mud&&tab==='ajustes')render()}}
+const cadTx=()=>{const c=cfg.cad||{};return c.v?`Cadastro da fazenda no banco: versão ${c.v}${c.em?' de '+esc(new Date(c.em).toLocaleString('pt-BR').slice(0,-3)):''}${c.meu?' · você tem alteração para enviar':''}.`:'O cadastro da fazenda (fazendas e viveiros) desce sozinho do banco quando tiver internet.'};
+const cadBtn=(tx)=>`<button type="button" class="btn lt w" data-cad="1">${tx||'Buscar cadastro da fazenda agora'}</button>`;
+function cadLiga(){setTimeout(()=>cadSync(true),900);if(cadLiga.f)return;cadLiga.f=1;addEventListener('online',()=>setTimeout(()=>cadSync(true),1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)cadSync()});setInterval(()=>{if(!document.hidden)cadSync()},5*6e4);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cad]');if(!b)return;e.preventDefault();b.disabled=true;b.textContent='Buscando…';cadSync(true,true).finally(()=>{if(b.isConnected){b.disabled=false;b.textContent='Buscar cadastro da fazenda agora'}})})}

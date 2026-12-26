@@ -94,6 +94,7 @@ begin
   b:=p_body::jsonb; e:=a.email; perform set_config('mp.acesso',e,true);
   if p_fn='eu' then r:=jsonb_build_object('email',e,'nome',a.nome,'adm',a.adm);
   elsif p_fn in ('acesso_lista','acesso_criar','acesso_bloquear') then r:=_acesso_adm(p_fn,b,a);
+  elsif p_fn='cad_sync' then r:=cad_sync(e,d.app,a.adm,coalesce((b->>'p_base')::bigint,0),nullif(b->'p_dados','null'::jsonb));
   elsif d.app='pov' and p_fn='sync_listar' then r:=to_jsonb(sync_listar(''::text,e,(b->>'p_desde')::timestamptz,b->>'p_dev',b->'p_info'));
   elsif d.app='pov' and p_fn='sync_salvar' then r:=to_jsonb(sync_salvar(''::text,e,b->>'p_dev',b->'p_itens'));
   elsif d.app='desp' and p_fn='desp_listar' then r:=desp_listar('',e,(b->>'p_desde')::timestamptz,b->>'p_dev',b->'p_info');

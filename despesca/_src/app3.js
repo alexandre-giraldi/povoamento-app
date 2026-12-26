@@ -17,23 +17,23 @@ A.addEventListener('input',e=>{const el=e.target;if(el.type==='file')return;if(t
  if(el.dataset.k){setp(el.dataset.k,el.value);salvar();upd()}
  else if(el.id==='mAlt'){MS.n=el.value.trim()}
  else if(el.dataset.u){S.ui[el.dataset.u]=el.value;salvar()}
- else if(el.dataset.c){const c=el.dataset.c;if(c==='fazTxt')cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(c==='cliTxt')cfg.clientes=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(c==='cxKg'||c==='sobre')cfg[c]=el.value.trim();else{const n=num(el.value);if(ok(n))cfg[c]=n}salvar()}
+ else if(el.dataset.c){const c=el.dataset.c;if(c==='fazTxt'){cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);cadMudou('@fz')}else if(c==='cliTxt')cfg.clientes=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(c==='cxKg'||c==='sobre')cfg[c]=el.value.trim();else{const n=num(el.value);if(ok(n))cfg[c]=n}salvar()}
  else if(el.dataset.cc){cfg.cam[el.dataset.cc]=el.value.trim();salvar()}
  else if(el.dataset.m){const k=el.dataset.m;if(k==='nome')cfg.mare.nome=el.value;else{const n=num(el.value);if(ok(n))cfg.mare[k]=n}salvar()}
  else if(el.dataset.ce){const[i,k]=el.dataset.ce.split('.');cfg.equipe[i][k]=el.value;salvar()}
- else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;salvar()}}});
+ else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;cadMudou(cfg.viv[i].n);salvar()}}});
 A.addEventListener('change',async e=>{const el=e.target;
  if(el.dataset.k&&/^(cx|bio)\.\d+\.(viv|bio)$/.test(el.dataset.k)){salvarJa();upd()}
  if(el.dataset.u==='bio'){salvarJa();upd()}
  if(el.dataset.cv&&el.dataset.cv.endsWith('.n')){const i=+el.dataset.cv.split('.')[0],o=cfg.viv[i].n,n=el.value.trim();if(!n||cfg.viv.some((v,j)=>j!==i&&v.n.trim()===n)){el.value=o;return toast('Nome inválido ou repetido')}
-  if(n!==o){cfg.viv[i].n=n;lista.forEach(q=>{if(q.status!=='rascunho'||q.excluido)return;let m=0;q.viv.forEach(p=>{if(p.viv===o){p.viv=n;m++}});q.cx.forEach(p=>{if(p.viv===o){p.viv=n;m++}});q.bio.forEach(p=>{if(p.viv===o){p.viv=n;m++}});if(q.ui&&q.ui.viv===o)q.ui.viv=n;if(m&&q!==S){q.alt=altN(q.alt);SIG[q.id]=sig(q);syMarca(q.id)}});salvarJa()}}
+  if(n!==o){cfg.viv[i].n=n;lista.forEach(q=>{if(q.status!=='rascunho'||q.excluido)return;let m=0;q.viv.forEach(p=>{if(p.viv===o){p.viv=n;m++}});q.cx.forEach(p=>{if(p.viv===o){p.viv=n;m++}});q.bio.forEach(p=>{if(p.viv===o){p.viv=n;m++}});if(q.ui&&q.ui.viv===o)q.ui.viv=n;if(m&&q!==S){q.alt=altN(q.alt);SIG[q.id]=sig(q);syMarca(q.id)}});cadMudou();salvarJa()}}
  if(el.dataset.fotoAdd!=null&&el.files&&el.files[0]){if(travado())return;const b0=S.bio[+el.dataset.fotoAdd];if(!b0)return;if((b0.fotos||[]).length>=3)return toast('Máximo de 3 fotos por biometria');const despId=S.id,bioId=b0.id,arq=el.files[0];
   try{toast('Guardando foto…',6000);const d=await reduzFoto(arq);if(!fotoOk(d))throw new Error('foto');const id=uid('f');await fotoPut({id,desp:despId,bio:bioId,d,t:iso(),up:0});FOTO.set(id,d);
    const dp=lista.find(p=>p.id===despId),bb=dp&&dp.bio.find(x=>x.id===bioId);if(!dp||!bb||dp.status!=='rascunho'||bb.fotos.length>=3){toast('A foto ficou guardada no aparelho, mas a biometria mudou — adicione de novo',4500)}
    else{bb.fotos.push(id);if(dp===S)salvarJa();else{dp.alt=altN(dp.alt);SIG[dp.id]=sig(dp);ls.set(KL,lista);syMarca(dp.id)}toast('Foto guardada ✓')}render()}
   catch(err){toast('Não deu para guardar a foto neste aparelho — tente de novo',4000)}el.value='';return}
  if(el.id==='fImp'&&el.files[0]){const rd=new FileReader();rd.onload=async()=>{let arr,fotos={};try{let d=JSON.parse(rd.result);
-   if(d&&d.tipo==='cadastro-fazenda'&&Array.isArray(d.viv)){const usados=new Set();lista.forEach(q=>(q.viv||[]).forEach(p=>usados.add(p.viv)));const extra=cfg.viv.filter(v=>usados.has(v.n)&&!d.viv.some(x=>x.n===v.n));cfg.viv=d.viv.map(v=>({n:String(v.n),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep})).concat(extra);if(Array.isArray(d.fazendas))cfg.fazendas=d.fazendas.map(String);cfg.vivUpd=d.vivUpd||d.exportado||'';salvarJa();el.value='';toast(`Cadastro importado: ${cfg.viv.length} viveiros`);return render()}
+   if(d&&d.tipo==='cadastro-fazenda'&&Array.isArray(d.viv)){const usados=new Set();lista.forEach(q=>(q.viv||[]).forEach(p=>usados.add(p.viv)));const extra=cfg.viv.filter(v=>usados.has(v.n)&&!d.viv.some(x=>x.n===v.n));cfg.viv=d.viv.map(v=>({n:String(v.n),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep})).concat(extra);if(Array.isArray(d.fazendas))cfg.fazendas=d.fazendas.map(String);cfg.vivUpd=d.vivUpd||d.exportado||'';cadMudou();salvarJa();el.value='';toast(`Cadastro importado: ${cfg.viv.length} viveiros`);return render()}
    if(d&&d.fotos&&typeof d.fotos==='object')fotos=d.fotos;if(d&&d.despesca)d=d.despesca;else if(d&&Array.isArray(d.despescas))d=d.despescas;
    arr=(Array.isArray(d)?d:[d]).filter(p=>p&&typeof p==='object'&&p.id&&p.tipo==='despesca').map(p=>norm(JSON.parse(JSON.stringify(p))));const t0=S;try{arr.forEach(p=>{S=p;C()})}finally{S=t0}if(!arr.length)throw 0}catch(err){el.value='';return toast('Arquivo inválido — nada foi importado')}
   for(const id in fotos){try{if(fotoOk(fotos[id])&&!(await fotoGetRec(id)))await fotoPut({id,d:fotos[id],desp:'',t:iso(),up:0})}catch(e){}}
@@ -108,7 +108,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='goPlano')return ir('plano');if(a==='goCfg')return ir('ajustes');
  if(a==='mareUpd'){b.disabled=true;await mareBaixar(true);b.disabled=false;return}
  if(a==='mareAqui'){toast('Buscando sua localização…',8000);const loc=await pegaLocal();if(!loc)return toast('Localização não disponível');cfg.mare.lat=+loc.lat.toFixed(3);cfg.mare.lon=+loc.lon.toFixed(3);salvarJa();render();return mareBaixar(true)}
- if(a==='sySync'){await sincronizar(true);render();return}
+ if(a==='sySync'){cadSync(true);await sincronizar(true);render();return}
  if(a==='finEntrar'){if(!navigator.onLine)return toast('Precisa de internet para liberar');b.disabled=true;const ok1=await finAuto(true);b.disabled=false;if(ok1)toast('Valores liberados ✓',3000);else if(!FIN.ok)toast('Não liberou: este acesso não é o do administrador, ou o banco não respondeu',4000);return}
  if(a==='finSair'){await valSync();if(FIN.pend.length)return toast('Há preço ainda não enviado ao banco — sincronize com internet antes',4000);finZera();FIN.oculto=1;ls.set(KF,FIN);toast('Valores escondidos neste aparelho');return render()}
  const pr=b.dataset.pr==='1';if((a==='relatorio'||a==='copiar'||a==='share')&&!falaPreco(pr))return;
@@ -126,7 +126,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='logout'){cfg.mp={email:cfg.mp.email};return re()}
  if(a==='atualizar')return atualizarViv(b);
  if(a==='forcar'){if(!navigator.onLine)return toast('Sem internet agora');salvarJa();b.disabled=true;b.textContent='Atualizando…';try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(r=>/\/despesca\//.test(r.scope)).map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('desp-')).map(k=>caches.delete(k)))}catch(err){}location.replace(location.pathname+'?v='+Date.now()+'#ajustes');return}
- if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;return re()}
+ if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;cadMudou(cfg.viv[+b.dataset.i].n);return re()}
  if(a==='addVivCfg'){cfg.viv.push({n:'Novo',fz:'',a:'',prep:false});return re()}
 });
 async function compartilhar(nome,txt,tipo){try{const file=new File([txt],nome,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nome});return true}}catch(err){if(err&&err.name==='AbortError')return true}return false}
@@ -187,7 +187,7 @@ async function atualizarViv(b){const quieto=!b;if(!navigator.onLine)return quiet
   if(ids.length&&!lt.length)throw new Error('O Meu Pescado não devolveu os lotes');
   const viv=tq.map(t=>{const l=t.os_status==='Ocupado'&&lt.find(x=>x._id===t.fk_lote_atual)||{},m2=+t['tamanho_m²'];let d='';if(l.data_ultima_biometria){const q=new Date(l.data_ultima_biometria);if(ok(q.getTime()))d=q.getFullYear()+'-'+String(q.getMonth()+1).padStart(2,'0')+'-'+String(q.getDate()).padStart(2,'0')}
    return{n:String(t.nome_tanque).trim(),a:m2>0?String(+(m2/1e4).toFixed(4)).replace('.',','):'',prep:t.os_status==='Em preparação',kg:+l.biomassa||0,g:+l.biometria||0,pop:+l.populacao_atual||0,d,lote:l.nome_lote||''}});
-  const t=altN(cfg.painel&&cfg.painel.t);if(aplicaPainel({t,viv})){cfg.painel.meu=true;salvarJa()}
+  const t=altN(cfg.painel&&cfg.painel.t);if(aplicaPainel({t,viv})){cfg.painel.meu=true;cadMudou();salvarJa()}
   if(b){toast(`${viv.filter(v=>!v.prep).length} ocupados · biomassa e biometria atualizadas`,3500);render();pnUlt=0;painelSync()}else rendSuave()}
  catch(err){if(quieto)return;toast(err.name==='AbortError'?'Internet lenta demais — dados anteriores mantidos':err instanceof TypeError?'Sem conexão com o Meu Pescado — dados anteriores mantidos':err.message+' — dados anteriores mantidos',4500);render()}}
 

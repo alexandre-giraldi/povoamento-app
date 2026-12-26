@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-JNQYnT3cYhKkCxRkMW5Slnnl/04P1ma6uFTkHVwSjYc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PqjP5nLrOKX6U0aRMCJN8692eU/qf1Jmg5pLyLdqZnE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A2340">
 <meta name="color-scheme" content="light">
@@ -182,7 +182,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v32 · 24/12/2026';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
+const APP_VER='v33 · 26/12/2026';const KL='mp_povoa_lista_v1',KC='mp_povoa_cfg_v1',KA='mp_povoa_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização (guardados no aparelho; vão no backup e no pacote) ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -254,7 +254,7 @@ function acTela(msg,forca){document.body.classList.add('bloq');let t=$('#trava')
    AC={ap:r.ap,key,email:r.email,nome:r.nome||'',adm:!!r.adm};await acDB('readwrite',s=>s.put(AC,AC_APP));acEntra(true)}
   catch(e){b.disabled=false;M('Não deu certo: '+(e.name==='AbortError'?'internet lenta, tente de novo':e.message||e))}}}
 function acEntra(novo){if(DEV.email!==AC.email){DEV.email=AC.email;ls.set(KD,DEV)}if(novo||!SY.cod){SY.cod='aparelho';SY.desde=null;SY.erro='';SY.pend=lista.map(p=>p.id);ls.set(KSY,SY)}
- const t=$('#trava');if(t)t.remove();document.body.classList.remove('bloq');acPronto(novo)}
+ const t=$('#trava');if(t)t.remove();document.body.classList.remove('bloq');acPronto(novo);cadLiga()}
 async function acInicio(){if(window.top!==window.self){document.body.classList.add('bloq');document.body.textContent='';return}document.body.classList.add('bloq');let r=null,falha=false;try{r=await acDB('readonly',s=>s.get(AC_APP))}catch(e){falha=true}
  if(r&&r.key&&r.ap){AC=r;return acEntra(false)}SY.cod='';ls.set(KSY,SY);acTela(falha?'Este navegador não deixa guardar a chave de acesso. Saia do modo privado e tente de novo.':'')}
 /* cartão em Configurações */
@@ -272,6 +272,44 @@ async function acLista(){if(!AC||!AC.adm||!$('#acL'))return;$('#acNovo').onclick
   el.querySelectorAll('[data-acb]').forEach(b=>duas(b,async()=>{const x=await rpc('acesso_bloquear',{id:b.dataset.acb});if(x.erro)return acErro(x.erro);toast('Bloqueado');acLista()}));
   el.querySelectorAll('[data-acn]').forEach(b=>duas(b,async()=>{const a=r.itens.find(x=>x.id===b.dataset.acn),x=await rpc('acesso_bloquear',{id:a.id});if(x.erro)return acErro(x.erro);await acCria(a.email,a.nome||'',a.apps)}));
  }catch(e){const el=$('#acL');if(el)el.innerHTML='<p class="mut">Precisa de internet para ver a lista.</p>'}}
+
+/* ===== cadastro da fazenda (fazendas + viveiros) guardado no banco =====
+   Desce sozinho para todo aparelho liberado; só o administrador publica (o dele é a lista oficial, vinda do login dele no Meu Pescado).
+   Nada some: cada versão fica no histórico do banco e viveiro já usado em algum lançamento nunca sai da lista do aparelho. */
+let cdBusy=false,cdUlt=0,cdT=0;
+const cdN=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const cdUsado=n=>lista.some(q=>AC_APP==='pov'?(q.plano||[]).some(p=>p.viv===n)||(q.pes||[]).some(p=>p.viv===n):(q.viv||[]).some(p=>p.viv===n));
+const cdFaz=()=>{const l=(cfg.fazendas||[]).map(x=>String(x).trim()).filter(Boolean);cfg.viv.forEach(v=>{if(v.fz&&!l.includes(v.fz))l.push(v.fz)});return l};
+function cdFzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=cdN(v.n).replace(/[\d-].*$/,'');const s=new Set(cfg.viv.filter(x=>x.fz&&cdN(x.n).replace(/[\d-].*$/,'')===pre).map(x=>x.fz));if(pre&&s.size===1)v.fz=[...s][0]})}
+const cdPac=()=>({fazendas:cdFaz(),viv:cfg.viv.filter(v=>v&&String(v.n||'').trim()&&v.n!=='Novo').map(v=>({n:String(v.n).trim(),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep}))});
+/* n = nome do viveiro alterado ('@fz' = lista de fazendas); sem n = a lista inteira foi trocada (Meu Pescado, importação, renomear) */
+function cadMudou(n){if(!AC||!AC.adm)return;const c=cfg.cad||(cfg.cad={v:0});if(n==null||c.meu===1)c.meu=1;else{if(!Array.isArray(c.meu))c.meu=[];if(!c.meu.includes(n))c.meu.push(n)}clearTimeout(cdT);cdT=setTimeout(()=>cadSync(true),4000)}
+function cadAplica(r){const d=r&&r.dados,c=cfg.cad||(cfg.cad={v:0});if(!d||!Array.isArray(d.viv)||!(r.v>0))return false;
+ const srv=d.viv.filter(t=>t&&String(t.n||'').trim()).map(t=>({n:String(t.n).trim(),fz:String(t.fz||''),a:String(t.a||''),prep:!!t.prep}));if(!srv.length)return false;
+ if(c.meu!==1){const meus=Array.isArray(c.meu)?c.meu:[];
+  const novo=srv.map(t=>{const old=cfg.viv.find(v=>cdN(v.n)===cdN(t.n));return !old?t:meus.includes(old.n)?old:Object.assign({},old,{fz:t.fz||old.fz||'',a:t.a||old.a||'',prep:t.prep})});
+  const fora=cfg.viv.filter(v=>!srv.some(x=>cdN(x.n)===cdN(v.n))&&(v.n==='Novo'||meus.includes(v.n)||cdUsado(v.n)));
+  cfg.viv=novo.concat(fora).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));
+  if(!meus.includes('@fz')){const fz=(d.fazendas||[]).map(x=>String(x).trim()).filter(Boolean);if(fz.length)cfg.fazendas=fz}
+  cdFzCompleta();if(!meus.length)cfg.vivUpd=r.em||cfg.vivUpd}
+ c.v=r.v;c.em=r.em||'';c.por=r.por||'';c.n=srv.map(x=>cdN(x.n));return true}
+async function cadSync(forca,manual){if(!AC||cdBusy)return;if(!navigator.onLine){if(manual)toast('Sem internet agora — o cadastro desce sozinho quando tiver sinal',3500);return}if(!forca&&Date.now()-cdUlt<6e4)return;
+ const ae=document.activeElement;if(!manual&&tab==='ajustes'&&ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){clearTimeout(cdT);cdT=setTimeout(()=>cadSync(forca),4000);return}
+ cdBusy=true;cdUlt=Date.now();let mud=false,erro='';
+ try{for(let k=0;k<3;k++){const c=cfg.cad||(cfg.cad={v:0}),pac=c.meu&&AC.adm?cdPac():null,env=pac&&pac.viv.length?pac:null;
+   const r=await rpc('cad_sync',{p_base:c.v||0,p_dados:env});if(!r)break;
+   if(env&&!r.recusado&&r.v>0){c.meu=null;c.v=r.v;c.em=r.em||'';c.por=r.por||'';c.n=env.viv.map(x=>cdN(x.n));break}
+   if(!(r.v>0)||(!r.recusado&&r.v===c.v))break;
+   if(cadAplica(r))mud=true;if(!c.meu||!AC.adm)break}
+  ls.set(KC,cfg)}
+ catch(e){erro=e.name==='AbortError'?'internet lenta':String(e.message||e)}
+ finally{cdBusy=false}
+ if(mud){const a2=document.activeElement;if(!(a2&&$('#app').contains(a2)&&/INPUT|TEXTAREA|SELECT/.test(a2.tagName)))render()}
+ if(manual){const c=cfg.cad||{};toast(erro?'Não buscou o cadastro: '+erro:cfg.viv.length?`Cadastro da fazenda: ${cfg.viv.length} viveiros ✓`:c.v?'Cadastro recebido ✓':'O banco ainda não tem o cadastro da fazenda — peça ao administrador',4000);if(!mud&&tab==='ajustes')render()}}
+const cadTx=()=>{const c=cfg.cad||{};return c.v?`Cadastro da fazenda no banco: versão ${c.v}${c.em?' de '+esc(new Date(c.em).toLocaleString('pt-BR').slice(0,-3)):''}${c.meu?' · você tem alteração para enviar':''}.`:'O cadastro da fazenda (fazendas e viveiros) desce sozinho do banco quando tiver internet.'};
+const cadBtn=(tx)=>`<button type="button" class="btn lt w" data-cad="1">${tx||'Buscar cadastro da fazenda agora'}</button>`;
+function cadLiga(){setTimeout(()=>cadSync(true),900);if(cadLiga.f)return;cadLiga.f=1;addEventListener('online',()=>setTimeout(()=>cadSync(true),1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)cadSync()});setInterval(()=>{if(!document.hidden)cadSync()},5*6e4);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cad]');if(!b)return;e.preventDefault();b.disabled=true;b.textContent='Buscando…';cadSync(true,true).finally(()=>{if(b.isConnected){b.disabled=false;b.textContent='Buscar cadastro da fazenda agora'}})})}
 /*<ACESSO*/
 let syBusy=false,tSy=null;function syAgenda(ms=4000){clearTimeout(tSy);tSy=setTimeout(()=>sincronizar(false),ms)}
 async function sincronizar(manual){if(syBusy||!AC||!SY.cod)return;if(!DEV.email){if(manual)toast('Salve seu e-mail em Configurações primeiro');return}
@@ -412,7 +450,7 @@ povoar:()=>{const r=C();const sel=S.ui.viv;const prepList=cfg.viv.filter(v=>v.pr
  <div class="gin"><input id="gIn" inputmode="decimal" placeholder="peso bruto (g)" enterkeyhint="done" aria-label="Peso bruto em gramas" autocomplete="off"><button class="btn or" data-a="lancar" id="bLanc">Lançar</button></div><div data-o="mine"></div>`:''}</div>`})()}`:''}
  <details class="card" id="dPlano" ${(UI.plan??!S.plano.length)?'open':''}><summary class="sum">Plano de povoamento</summary>
   <p class="mut" style="margin:6px 0 10px">Toque nos viveiros em preparação para incluir/retirar. A meta vem da área × densidade; ou digite a meta em PL.</p>
-  ${(()=>{const gs=[...new Set(prepList.map(v=>v.fz||'Sem fazenda'))];return gs.map(g=>`${gs.length>1?`<div class="mut" style="margin:4px 0">${esc(g)}</div>`:''}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${prepList.filter(v=>(v.fz||'Sem fazenda')===g).map(v=>{const on=S.plano.some(p=>p.viv===v.n);return`<button class="chip ${on?'on':''}" style="width:auto;padding:8px 12px" data-a="togViv" data-v="${esc(v.n)}"><b>${esc(v.n)}</b><span>${esc(v.a)} ha</span></button>`}).join('')}</div>`).join('')||(cfg.viv.length?'<p class="mut">Nenhum viveiro em preparação nas fazendas marcadas.</p>':'<p class="mut">Nenhum viveiro cadastrado. Cadastre em Ajustes (engrenagem) ou conecte ao Meu Pescado e toque em Atualizar viveiros.</p><button class="btn lt w" data-a="goCfg">Abrir Ajustes</button>')})()}
+  ${(()=>{const gs=[...new Set(prepList.map(v=>v.fz||'Sem fazenda'))];return gs.map(g=>`${gs.length>1?`<div class="mut" style="margin:4px 0">${esc(g)}</div>`:''}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${prepList.filter(v=>(v.fz||'Sem fazenda')===g).map(v=>{const on=S.plano.some(p=>p.viv===v.n);return`<button class="chip ${on?'on':''}" style="width:auto;padding:8px 12px" data-a="togViv" data-v="${esc(v.n)}"><b>${esc(v.n)}</b><span>${esc(v.a)} ha</span></button>`}).join('')}</div>`).join('')||(cfg.viv.length?'<p class="mut">Nenhum viveiro em preparação nas fazendas marcadas.</p>':'<p class="mut"><b>Este aparelho ainda não recebeu os viveiros.</b> '+cadTx()+'</p>'+cadBtn('Buscar viveiros da fazenda agora')+'<button class="btn lt w" style="margin-top:8px" data-a="goCfg">Abrir Ajustes</button>')})()}
   ${outros.length?`<div class="row" style="margin-bottom:10px"><select id="selOutro"><option value="">Outro viveiro…</option>${outros.map(v=>`<option value="${esc(v.n)}">${esc(v.n)} · ${esc(v.a)} ha</option>`).join('')}</select><button class="btn lt" data-a="addOutro" style="flex:none">Incluir</button></div>`:''}
   <div class="row" style="margin-bottom:12px"><label style="flex:1.2">Densidade (PL/m²)<input data-c="dens" inputmode="decimal" value="${esc(cfg.dens)}"></label><button class="btn nv" data-a="aplDens" style="align-self:end">Aplicar</button></div>
   <div class="hero" style="margin:0 0 12px"><div class="mut">Total da fazenda · <span data-o="nViv"></span></div>
@@ -444,8 +482,8 @@ ajustes:()=>{const m=cfg.mp||{};const con=m.token&&m.exp>Date.now();
  return`<div class="card"><h2>Meu Pescado</h2><p class="mut">${con?`Conectado como ${esc(m.email)} · válido até ${new Date(m.exp).toLocaleDateString('pt-BR')}`:'Conecte uma vez com seu login. A senha não fica salva, só o token de acesso.'}</p>
   ${con?'':`<div class="st"><label>E-mail<input id="mpE" type="email" autocomplete="username" value="${esc(m.email||'')}" autocapitalize="off"></label><label>Senha<input id="mpS" type="password" autocomplete="current-password"></label><button class="btn w" data-a="login">Conectar</button></div>`}
   ${con?`<div class="st"><button class="btn or w" data-a="atualizar">Atualizar viveiros em preparação</button><button class="btn lt w" data-a="logout">Desconectar</button></div>`:''}
-  <p class="mut" style="margin-top:10px">Lista atual: ${cfg.vivUpd?'atualizada em '+esc(new Date(cfg.vivUpd).toLocaleString('pt-BR')):'nenhuma importação ainda'}${cfg.cadOrigem&&cfg.cadOrigem.de?' · cadastro recebido de '+esc(cfg.cadOrigem.de):''}. Se a internet falhar no meio, nada é alterado.</p></div>
- <div class="card"><h2>Viveiros</h2><p class="mut">Área em hectares, como no Meu Pescado</p>
+  <p class="mut" style="margin-top:10px">Lista atual: ${cfg.vivUpd?'atualizada em '+esc(new Date(cfg.vivUpd).toLocaleString('pt-BR')):'nenhuma importação ainda'}${cfg.cadOrigem&&cfg.cadOrigem.de?' · cadastro recebido de '+esc(cfg.cadOrigem.de):''}. Se a internet falhar no meio, nada é alterado.</p><p class="mut" style="margin-top:6px">${cadTx()}</p>${cadBtn()}</div>
+ <div class="card"><h2>Viveiros</h2><p class="mut">Área em hectares, como no Meu Pescado${AC.adm?'. O que você alterar aqui vai para todos os aparelhos liberados':'. A lista oficial vem do administrador'}</p>
   ${cfg.viv.map((v,i)=>`<div class="it" style="padding:10px"><div class="g3" style="grid-template-columns:1.2fr 1fr auto;align-items:end"><label>Nome<input data-cv="${i}.n" value="${esc(v.n)}"></label><label>Área (ha)<input data-cv="${i}.a" inputmode="decimal" value="${esc(v.a)}"></label><label style="grid-column:1/-1;order:9">Fazenda<select data-cv="${i}.fz"><option value="">—</option>${fzList().map(f=>`<option value="${esc(f)}" ${v.fz===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label><button class="chip ${v.prep?'on':''}" style="width:auto;min-height:48px;padding:6px 10px" data-a="togPrep" data-i="${i}"><span>${v.prep?'Em prep.':'Ocupado'}</span></button></div></div>`).join('')}
   <button class="btn lt w" data-a="addViv">+ Viveiro</button>
   <button class="btn or w" style="margin-top:8px" data-a="compCfg">Compartilhar viveiros e cadastros</button>
@@ -536,16 +574,16 @@ const A=$('#app');
 A.addEventListener('toggle',e=>{if(e.target.id==='dPlano')UI.plan=e.target.open},true);
 A.addEventListener('input',e=>{const el=e.target;if(travado()&&(el.dataset.k||el.dataset.tfid!=null))return;
  if(el.dataset.k){setp(el.dataset.k,el.value);salvar();upd()}
- else if(el.dataset.c){if(el.dataset.c==='fazTxt')cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else if(el.dataset.c==='fornTxt')cfg.forn=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else{const n=num(el.value);if(ok(n))cfg[el.dataset.c]=n;else if(el.dataset.c==='dens')cfg.dens=''}salvar();upd()}
- else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;salvar()}}});
+ else if(el.dataset.c){if(el.dataset.c==='fazTxt'){cfg.fazendas=el.value.split('\n').map(s=>s.trim()).filter(Boolean);cadMudou('@fz')}else if(el.dataset.c==='fornTxt')cfg.forn=el.value.split('\n').map(s=>s.trim()).filter(Boolean);else{const n=num(el.value);if(ok(n))cfg[el.dataset.c]=n;else if(el.dataset.c==='dens')cfg.dens=''}salvar();upd()}
+ else if(el.dataset.cv){const[i,k]=el.dataset.cv.split('.');if(k!=='n'){cfg.viv[i][k]=el.value;cadMudou(cfg.viv[i].n);salvar()}}});
 
 A.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.tfid!=null){const i=+el.dataset.tfid,o=S.tf[i].id;let n=el.value.trim();if(!n||S.tf.some((t,j)=>j!==i&&t.id===n)){if(n)toast('Já existe um transfish '+n);el.value=o;return}
   if(n!==o){S.tf[i].id=n;S.am.forEach(a=>{if(a.tf===o)a.tf=n});S.pes.forEach(p=>{if(p.tf===o)p.tf=n});if(S.ui.tf===o)S.ui.tf=n;salvarJa();upd()}}
  if(el.dataset.k&&/^pes\./.test(el.dataset.k)){salvar();upd()}
  if(el.dataset.cv&&el.dataset.cv.endsWith('.n')){const i=+el.dataset.cv.split('.')[0],o=cfg.viv[i].n,n=el.value.trim();if(!n||cfg.viv.some((v,j)=>j!==i&&v.n.trim()===n)){el.value=o;return toast('Nome inválido ou repetido')}
-  if(n!==o){cfg.viv[i].n=n;lista.forEach(q=>{q.plano.forEach(p=>{if(p.viv===o)p.viv=n});q.pes.forEach(p=>{if(p.viv===o)p.viv=n});if(q.ui&&q.ui.viv===o)q.ui.viv=n});salvarJa()}}
- if(el.id==='fImp'&&el.files[0]){const rd=new FileReader();rd.onload=()=>{let arr;try{let d=JSON.parse(rd.result);if(d&&d.tipo==='cadastro-fazenda'&&Array.isArray(d.viv)){const usados=new Set();lista.forEach(q=>{(q.plano||[]).forEach(p=>usados.add(p.viv));(q.pes||[]).forEach(p=>usados.add(p.viv))});const extra=cfg.viv.filter(v=>usados.has(v.n)&&!d.viv.some(x=>x.n===v.n));cfg.viv=d.viv.map(v=>({n:String(v.n),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep})).concat(extra);if(Array.isArray(d.fazendas))cfg.fazendas=d.fazendas.map(String);if(Array.isArray(d.forn))cfg.forn=d.forn.map(String);cfg.vivUpd=d.vivUpd||d.exportado||'';cfg.cadOrigem={de:String(d.origem||''),em:d.exportado||''};salvarJa();el.value='';toast(`Cadastro importado: ${cfg.viv.length} viveiros`);return render()}if(d&&d.povoamento)d=d.povoamento;else if(d&&Array.isArray(d.povoamentos))d=d.povoamentos;arr=(Array.isArray(d)?d:[d]).filter(p=>p&&typeof p==='object'&&p.id&&p.nf).map(p=>norm(JSON.parse(JSON.stringify(p))));const t0=S;try{arr.forEach(p=>{S=p;C()})}finally{S=t0}if(!arr.length)throw 0}catch(err){el.value='';return toast('Arquivo inválido — nada foi importado')}
+  if(n!==o){cfg.viv[i].n=n;lista.forEach(q=>{q.plano.forEach(p=>{if(p.viv===o)p.viv=n});q.pes.forEach(p=>{if(p.viv===o)p.viv=n});if(q.ui&&q.ui.viv===o)q.ui.viv=n});cadMudou();salvarJa()}}
+ if(el.id==='fImp'&&el.files[0]){const rd=new FileReader();rd.onload=()=>{let arr;try{let d=JSON.parse(rd.result);if(d&&d.tipo==='cadastro-fazenda'&&Array.isArray(d.viv)){const usados=new Set();lista.forEach(q=>{(q.plano||[]).forEach(p=>usados.add(p.viv));(q.pes||[]).forEach(p=>usados.add(p.viv))});const extra=cfg.viv.filter(v=>usados.has(v.n)&&!d.viv.some(x=>x.n===v.n));cfg.viv=d.viv.map(v=>({n:String(v.n),fz:String(v.fz||''),a:String(v.a||''),prep:!!v.prep})).concat(extra);if(Array.isArray(d.fazendas))cfg.fazendas=d.fazendas.map(String);if(Array.isArray(d.forn))cfg.forn=d.forn.map(String);cfg.vivUpd=d.vivUpd||d.exportado||'';cfg.cadOrigem={de:String(d.origem||''),em:d.exportado||''};cadMudou();salvarJa();el.value='';toast(`Cadastro importado: ${cfg.viv.length} viveiros`);return render()}if(d&&d.povoamento)d=d.povoamento;else if(d&&Array.isArray(d.povoamentos))d=d.povoamentos;arr=(Array.isArray(d)?d:[d]).filter(p=>p&&typeof p==='object'&&p.id&&p.nf).map(p=>norm(JSON.parse(JSON.stringify(p))));const t0=S;try{arr.forEach(p=>{S=p;C()})}finally{S=t0}if(!arr.length)throw 0}catch(err){el.value='';return toast('Arquivo inválido — nada foi importado')}
   arr.forEach(p=>{const i=lista.findIndex(x=>x.id===p.id);if(i<0)lista.unshift(p);else if((lista[i].alt||'')>(p.alt||'')){p.id='p'+Date.now()+Math.floor(Math.random()*1e4);lista.unshift(p);toast('Já havia versão mais nova — importado como cópia',4000)}else lista[i]=p});carregar(arr[0].id);salvarJa();el.value='';ir('resumo');toast('Importado: '+arr.length)};rd.readAsText(el.files[0])}});
 A.addEventListener('keydown',e=>{if(e.target.id==='gIn'&&e.key==='Enter'){e.preventDefault();lancar()}});
 let tL=0;function lancar(){if(travado())return toast('Povoamento fechado — reabra para editar');const gi=$('#gIn');const g=num(gi.value);if(!(g>0))return toast('Digite o peso bruto em gramas');if(!S.ui.viv)return toast('Escolha o viveiro');
@@ -562,7 +600,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='st'){S[b.dataset.f]=S[b.dataset.f]===v?'':v;return re()}
  if(a==='agora'){S.chegada=agoraDT();re();if(!S.local)marcaLocalPov('chegada');return}
  if(a==='regLocal'){marcaLocalPov('manual');return}
- if(a==='sySync'){await sincronizar(true);render();return}
+ if(a==='sySync'){cadSync(true);await sincronizar(true);render();return}
  if(a==='addTf'){let n=S.tf.length+1;while(S.tf.some(t=>t.id==='T'+n))n++;S.tf.push({id:'T'+n,o2:'',t:'',sal:'',obs:''});return re()}
  if(a==='addAm'){S.am.push({tf:'',n:'',g:''});return re()}
  if(a==='del'){const l=b.dataset.l,i=+b.dataset.i;if(l==='tf'){if(S.tf.length===1)return toast('Precisa de ao menos um transfish');const id=S.tf[i].id;if(S.pes.some(p=>p.tf===id))return toast(`${id} tem pesagens — apague-as antes`)}
@@ -596,7 +634,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='logout'){cfg.mp={email:cfg.mp.email};return re()}
  if(a==='atualizar')return atualizarViv(b);
  if(a==='forcar'){if(!navigator.onLine)return toast('Sem internet agora');salvarJa();b.disabled=true;b.textContent='Atualizando…';try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(r=>!/\/despesca\//.test(r.scope)).map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('povoa-')).map(k=>caches.delete(k)))}catch(err){}location.replace(location.pathname+'?v='+Date.now()+'#ajustes');return}
- if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;return re()}
+ if(a==='togPrep'){cfg.viv[+b.dataset.i].prep=!cfg.viv[+b.dataset.i].prep;cadMudou(cfg.viv[+b.dataset.i].n);return re()}
  if(a==='addViv'){cfg.viv.push({n:'Novo',fz:'',a:'',prep:true});return re()}
 });
 async function compartilhar(nome,txt,tipo){try{const file=new File([txt],nome,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nome});return true}}catch(err){if(err&&err.name==='AbortError')return true}return false}
@@ -661,7 +699,7 @@ async function atualizarViv(b){if(!navigator.onLine)return toast('Sem internet �
   /* troca atômica: só altera depois de tudo baixado */
   const novo=lst.map(t=>{const old=cfg.viv.find(v=>v.n.trim()===t.n.trim());return{n:old?old.n:t.n,fz:old?old.fz:(t.fz||''),a:ok(t.m2)&&t.m2>0?String(+(t.m2/1e4).toFixed(4)).replace('.',','):(old?old.a:''),prep:t.st==='Em preparação'}});
   const extra=cfg.viv.filter(v=>!novo.some(x=>x.n.trim()===v.n.trim())&&lista.some(q=>q.plano.some(p=>p.viv===v.n)||q.pes.some(p=>p.viv===v.n)));
-  cfg.viv=novo.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=new Date().toISOString();salvarJa();
+  cfg.viv=novo.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=new Date().toISOString();cdFzCompleta();cadMudou();salvarJa();
   toast(`${novo.filter(v=>v.prep).length} em preparação · ${novo.length} viveiros atualizados`,3500);render()}
  catch(err){toast(err.name==='AbortError'?'Internet lenta demais — lista anterior mantida':err instanceof TypeError?'Sem conexão com o Meu Pescado — lista anterior mantida':err.message+' — lista anterior mantida',4500);render()}}
 

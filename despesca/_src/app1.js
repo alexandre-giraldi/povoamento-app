@@ -1,4 +1,4 @@
-const APP_VER='v11 · 24/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v12 · 26/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -134,7 +134,8 @@ function painelTx(m,cur){if(!m)return'';const p=[];if(m.kg>0)p.push(f(m.kg,m.kg<
 /* troca atômica da lista + previsão. O número acompanha o painel até a despesca do viveiro começar; daí em diante fica congelado como a previsão daquele dia */
 function aplicaPainel(d){if(!d||!Array.isArray(d.viv)||!d.viv.length||!d.t||(cfg.painel&&cfg.painel.t>=d.t))return false;
  const nv=d.viv.filter(t=>t&&t.n).map(t=>{const old=cfg.viv.find(v=>nT(v.n)===nT(t.n));return{n:old?old.n:String(t.n),fz:old&&old.fz?old.fz:String(t.fz||''),a:t.a||(old?old.a:''),prep:!!t.prep,kg:+t.kg||0,g:+t.g||0,pop:+t.pop||0,d:String(t.d||''),lote:String(t.lote||'')}});
- const extra=cfg.viv.filter(v=>!nv.some(x=>nT(x.n)===nT(v.n))&&lista.some(q=>q.viv.some(p=>p.viv===v.n))).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:true}));
+ const cadNovo=cfg.cad&&cfg.cad.em&&cfg.cad.em>d.t&&Array.isArray(cfg.cad.n)?cfg.cad.n:[]; /* cadastro do banco mais novo que o painel: os viveiros dele ficam */
+ const extra=cfg.viv.filter(v=>!nv.some(x=>nT(x.n)===nT(v.n))&&(cadNovo.includes(nT(v.n))||lista.some(q=>q.viv.some(p=>p.viv===v.n)))).map(v=>({n:v.n,fz:v.fz,a:v.a,prep:cadNovo.includes(nT(v.n))?!!v.prep:true}));
  cfg.viv=nv.concat(extra).sort((x,y)=>x.n.localeCompare(y.n,'pt',{numeric:true}));cfg.vivUpd=d.t;cfg.painel={t:d.t};
  fzCompleta();lista.forEach(p=>{if(puxaPrev(p)&&p!==S){p.alt=altN(p.alt);SIG[p.id]=sig(p);syMarca(p.id)}});salvarJa();return true}
 function fzCompleta(){cfg.viv.forEach(v=>{if(v.fz)return;const pre=nT(v.n).replace(/[\d-].*$/,'');const s=new Set(cfg.viv.filter(x=>x.fz&&nT(x.n).replace(/[\d-].*$/,'')===pre).map(x=>x.fz));if(pre&&s.size===1)v.fz=[...s][0]})}
