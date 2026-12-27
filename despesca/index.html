@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-BSGqt4bKhqHTpPIj9xdO4qGpq60wIPzz/udVG8E9oFQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Gt4YBAXeZMchOiRdsbbHX9AAQXxgvGfCPxsyVbRiftI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A2340">
 <meta name="color-scheme" content="light">
@@ -225,7 +225,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v20 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v21 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 let PDFF=false; /* fotos da biometria no PDF: só entram se a pessoa pedir (volta a 'Não' ao reabrir o app) */
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
@@ -529,8 +529,8 @@ const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};fun
 function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.viv||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
 const CORES=['#00759C','#FF6D00','#11845b','#7a4fd0','#c0322b','#b26f00','#0A2340','#d14a9a','#3f7d20','#5b6b7a'];
 const corViv=n=>{const i=S.viv.findIndex(v=>v.viv===n);return CORES[(i<0?9:i)%CORES.length]};
-/* biometria de um lançamento: a marcada nele; sem marca, se o viveiro só tem uma biometria registrada, é ela */
-const bioDe=c=>{if(c.bio&&S.bio.some(b=>b.id===c.bio))return c.bio;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
+/* biometria de um lançamento: a marcada nele, desde que seja do MESMO viveiro (marca de biometria de outro viveiro não vale); sem marca válida, se o viveiro só tem uma biometria registrada, é ela */
+const bioDe=c=>{const m=c.bio&&S.bio.find(b=>b.id===c.bio);if(m&&(!m.viv||m.viv===c.viv))return m.id;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
 const bioNome=id=>{const i=S.bio.findIndex(b=>b.id===id);return i<0?'':'B'+(i+1)};
 /* biometria anda dentro do viveiro: primeiro o viveiro, depois (só se ele tiver mais de uma) a biometria */
 const biosViv=v=>S.bio.filter(b=>b.viv===v);
@@ -631,7 +631,7 @@ const TABS=[['plano','Plano'],['carga','Carga'],['mapa','Mapa'],['bio','Biometri
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab)&&tab!=='ajustes')tab='plano';
 const seg=(p,opts)=>`<div class="seg">${opts.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return`<button data-a="seg" data-p="${p}" data-v="${esc(v)}" class="${get(p)===v?'on':''}">${esc(l)}</button>`}).join('')}</div>`;
 const vivChips=()=>`<div class="hs" style="margin-top:4px">${S.viv.map((v,i)=>`<button class="vc ${S.ui.viv===v.viv?'on':''}" data-a="selViv" data-v="${esc(v.viv)}"><b>${i+1}. ${esc(v.viv.trim())}</b><span data-o="vc_${i}"></span></button>`).join('')}</div>`;
-const bioOpt=(sel,viv)=>`<option value="">— sem biometria —</option>`+S.bio.filter(b=>b.viv===viv||b.id===sel).map(b=>`<option value="${esc(b.id)}" ${sel===b.id?'selected':''}>${esc(bioTx(b))}${b.viv!==viv?' · '+esc((b.viv||'sem viveiro').trim()):''}</option>`).join('');
+const bioOpt=(sel,viv)=>`<option value="">— sem biometria —</option>`+S.bio.filter(b=>b.viv===viv||b.id===sel).map(b=>`<option value="${esc(b.id)}" ${sel===b.id?'selected':''}>${esc(bioTx(b))}${b.viv!==viv?(b.viv?' · é do '+esc(b.viv.trim())+' (não vale aqui)':' · sem viveiro'):''}</option>`).join('');
 /* escolha da biometria logo abaixo do viveiro: só aparece para escolher quando o viveiro tem mais de uma */
 const bioPick=()=>{if(S.modoBio!=='porbio'||!S.ui.viv)return'';const L=biosViv(S.ui.viv),vn=esc(S.ui.viv.trim()),orf=S.bio.filter(b=>!b.viv).map(b=>bioNome(b.id));
  const av=orf.length?`<p class="mut" style="margin:6px 0 0">${esc(orf.join(', '))} ${orf.length>1?'estão':'está'} sem viveiro — escolha o viveiro na aba Biometria.</p>`:'';
@@ -798,7 +798,7 @@ function vivAtualH(r){const v=r.viv.find(x=>x.viv===S.ui.viv);if(!v)return'<p cl
  <div class="g2" style="margin-top:8px"><button class="btn ${v.ini?'lt':''}" data-a="iniV" data-i="${v.i}">${v.ini?'Início: '+esc(hBR(v.ini)):'Iniciar agora'}</button><button class="btn ${v.fim?'lt':'nv'}" data-a="fimV" data-i="${v.i}">${v.fim?'Fim: '+esc(hBR(v.fim)):'Encerrar agora'}</button></div>
  ${ok(v.dur)?`<p class="mut" style="margin:8px 0 0">Duração ${f(v.dur,1)} h${ok(v.kgh)?' · '+f(v.kgh)+' kg/h':''}${ok(v.gram)?' · '+f(v.gram,2)+' g':''}</p>`:''}</div>`}
 function mineH(r){const mine=r.cx.filter(x=>x.viv===S.ui.viv);if(!mine.length)return'';
- return`<div style="margin-top:12px">${mine.slice().reverse().map(x=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><span><b>${f(x.nn)} caixas</b> <span class="mut">${x.t?esc(hm(x.t)):''}${x.bio?' · '+esc(bioNome(x.bio)):''}${x.pos?' · no mapa':''}</span></span><button class="x" data-a="del" data-l="cx" data-i="${x.i}" style="flex:none">Apagar</button></div>`).join('')}</div>`}
+ return`<div style="margin-top:12px">${mine.slice().reverse().map(x=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><span><b>${f(x.nn)} caixas</b> <span class="mut">${x.t?esc(hm(x.t)):''}${bioDe(x)?' · '+esc(bioNome(bioDe(x))):''}${x.pos?' · no mapa':''}</span></span><button class="x" data-a="del" data-l="cx" data-i="${x.i}" style="flex:none">Apagar</button></div>`).join('')}</div>`}
 function todasH(r){if(!r.cx.length)return'<p class="mut">Nenhum lançamento ainda.</p>';
  return r.cx.map(c=>`<div class="it" style="padding:10px"><div class="g3" style="grid-template-columns:1.2fr .8fr 1fr;align-items:end"><label>Viveiro<select data-k="cx.${c.i}.viv">${S.viv.map(v=>`<option value="${esc(v.viv)}" ${c.viv===v.viv?'selected':''}>${esc(v.viv.trim())}</option>`).join('')}${S.viv.some(v=>v.viv===c.viv)?'':`<option selected value="${esc(c.viv)}">${esc(c.viv)}</option>`}</select></label><label>Caixas<input data-k="cx.${c.i}.n" inputmode="numeric" value="${esc(S.cx[c.i].n)}"></label><label>Biometria<select data-k="cx.${c.i}.bio">${bioOpt(c.bio,c.viv)}</select></label></div>
  <div class="row" style="margin-top:6px;justify-content:space-between"><span class="mut">${c.t?esc(new Date(c.t).toLocaleString('pt-BR')):''}${c.pos?' · posição '+esc(posTxt(c.pos)):''}</span><button class="x" data-a="del" data-l="cx" data-i="${c.i}" style="flex:none">Apagar</button></div></div>`).join('')}
@@ -1014,7 +1014,7 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='copiar'){const t=textoResumo(pr);try{await navigator.clipboard.writeText(t);toast('Resumo copiado')}catch(err){mostra('<pre>'+esc(t)+'</pre>')}return}
  if(a==='share'){const t=textoResumo(pr);if(navigator.share){try{await navigator.share({title:'Despesca '+dBR(S.data),text:t})}catch(err){}}else mostra('<pre>'+esc(t)+'</pre>');return}
  if(a==='json'){salvarJa();const nome=`despesca_${S.data}_${(S.cliente||'carga').replace(/[^\w-]+/g,'_').slice(0,30)}.json`,txt=JSON.stringify(await pacote());if(await compartilhar(nome,txt,'application/json'))return;baixar(nome,txt,'application/json');return}
- if(a==='csv'){const r=C();const L=[['data','ordem','viveiro','caixas','kg_por_caixa','kg','biometria','gramatura_g','hora','posicao','separacao']];r.cx.forEach(c=>{const bb=r.bio.find(x=>x.id===c.bio);L.push([S.data,S.viv.findIndex(x=>x.viv===c.viv)+1,c.viv,c.nn,r.cxKg,c.nn*r.cxKg,bb?bb.nome:'',bb&&ok(bb.gr)?bb.gr:'',c.t?hm(c.t):'',c.pos?posTxt(c.pos):'',c.sep||''])});
+ if(a==='csv'){const r=C();const L=[['data','ordem','viveiro','caixas','kg_por_caixa','kg','biometria','gramatura_g','hora','posicao','separacao']];r.cx.forEach(c=>{const bb=r.bio.find(x=>x.id===c.be);L.push([S.data,S.viv.findIndex(x=>x.viv===c.viv)+1,c.viv,c.nn,r.cxKg,c.nn*r.cxKg,bb?bb.nome:'',bb&&ok(bb.gr)?bb.gr:'',c.t?hm(c.t):'',c.pos?posTxt(c.pos):'',c.sep||''])});
   const nome=`despesca_${S.data}.csv`,txt='\ufeff'+L.map(l=>l.map(x=>typeof x==='number'?(ok(x)?String(+x.toFixed(3)).replace('.',','):''):'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');if(await compartilhar(nome,txt,'text/csv'))return;baixar(nome,txt,'text/csv');return}
  if(a==='login'){if(b.disabled)return;b.disabled=true;try{await login()}finally{b.disabled=false}return}
  if(a==='logout'){cfg.mp={email:cfg.mp.email};return re()}

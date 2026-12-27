@@ -1,4 +1,4 @@
-const APP_VER='v20 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v21 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 let PDFF=false; /* fotos da biometria no PDF: só entram se a pessoa pedir (volta a 'Não' ao reabrir o app) */
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
@@ -183,8 +183,8 @@ const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};fun
 function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.viv||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
 const CORES=['#00759C','#FF6D00','#11845b','#7a4fd0','#c0322b','#b26f00','#0A2340','#d14a9a','#3f7d20','#5b6b7a'];
 const corViv=n=>{const i=S.viv.findIndex(v=>v.viv===n);return CORES[(i<0?9:i)%CORES.length]};
-/* biometria de um lançamento: a marcada nele; sem marca, se o viveiro só tem uma biometria registrada, é ela */
-const bioDe=c=>{if(c.bio&&S.bio.some(b=>b.id===c.bio))return c.bio;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
+/* biometria de um lançamento: a marcada nele, desde que seja do MESMO viveiro (marca de biometria de outro viveiro não vale); sem marca válida, se o viveiro só tem uma biometria registrada, é ela */
+const bioDe=c=>{const m=c.bio&&S.bio.find(b=>b.id===c.bio);if(m&&(!m.viv||m.viv===c.viv))return m.id;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
 const bioNome=id=>{const i=S.bio.findIndex(b=>b.id===id);return i<0?'':'B'+(i+1)};
 /* biometria anda dentro do viveiro: primeiro o viveiro, depois (só se ele tiver mais de uma) a biometria */
 const biosViv=v=>S.bio.filter(b=>b.viv===v);
