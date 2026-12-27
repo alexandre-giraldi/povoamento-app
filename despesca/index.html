@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mS/MGoTf17zKR2zg5GcyGoAw+ZFq9rVbkvTtgSHAiME='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zjuTc/OHFSt74QTBBeRexLf1exNzG6GeVkEZGSzL8Zw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A2340">
 <meta name="color-scheme" content="light">
@@ -220,7 +220,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v17 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v18 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
 const KD='mp_dev_v1',KAC='mp_acessos_v1';
@@ -803,7 +803,7 @@ function mapaH(r){if(!r.cap)return'<p class="mut">Informe as medidas do caminhã
  let h=(nsl>0?`<div class="msl"><b>${f(nsl)} caixas já lançadas ainda sem lugar no mapa</b><span>${[...sl].map(([v,n])=>esc(v.trim())+': '+f(n)).join(' · ')}</span>${travado()?'':`<button class="btn or w" data-a="mDistribui">Distribuir no mapa</button><span>Enche da cabine para a porta, na ordem dos viveiros, em pilhas de ${f(r.alt||1)}. Não muda o número de caixas. Depois é só tocar numa pilha para ajustar.</span>`}</div>`:'')+`<div class="cam"><div class="lb">▲ CABINE</div><div class="gr" style="grid-template-columns:${MS.on?'34px ':''}repeat(${r.col},minmax(0,1fr))">`;
  if(MS.on)h+=`<button class="mk" data-a="mTudo" aria-label="Marcar todas as pilhas cheias">✓</button>`+Array.from({length:r.col},(_,j)=>`<button class="mk" data-a="mCol" data-v="${j}" aria-label="Marcar coluna ${j+1}">${j+1}</button>`).join('');
  for(let i=0;i<r.fil;i++){if(MS.on)h+=`<button class="mk" data-a="mLin" data-v="${i}" aria-label="Marcar fileira ${i+1}">${i+1}</button>`;for(let j=0;j<r.col;j++){const p=i+','+j,cs=at(p),n=cs.reduce((s,c)=>s+c.nn,0),on=MS.on&&MS.s.has(p),ac=MS.on?'mCel':'cel';
-  h+=cs.length?`<button class="cel f${on?' sel':''}" style="background:${gCor(gKey(cs[0]))};${on?'':divisas(g,i,j)}" data-a="${ac}" data-v="${p}" aria-pressed="${on}" aria-label="${esc(posTxt(p))}: ${n} caixas ${esc(cs[0].viv)}"><b class="alt">${on?'✓ ':''}${f(n)}</b><small>${esc(cs[0].viv.trim())}${cs[0].be?' · '+esc(bioNome(cs[0].be)):''}</small></button>`:`<button class="cel${on?' sel':''}" data-a="${ac}" data-v="${p}" aria-pressed="${on}" aria-label="${esc(posTxt(p))} vazia">${on?'✓':i+1+'.'+(j+1)}</button>`}}
+  h+=cs.length?`<button class="cel f${on?' sel':''}" style="background:${gCor(gKey(cs[0]))};${on?'':divisas(g,i,j)}" data-a="${ac}" data-v="${p}" aria-pressed="${on}" aria-label="${esc(posTxt(p))}: ${n} caixas ${esc(cs[0].viv)}"><b class="alt">${on?'✓ ':''}${f(n)}</b><small>${esc(cs[0].viv.trim().replace(/\s*-\s*/g,'-'))}${cs[0].be?'·'+esc(bioNome(cs[0].be)):''}</small></button>`:`<button class="cel${on?' sel':''}" data-a="${ac}" data-v="${p}" aria-pressed="${on}" aria-label="${esc(posTxt(p))} vazia">${on?'✓':i+1+'.'+(j+1)}</button>`}}
  h+=`</div><div class="lb" style="padding:6px 0 2px">▼ PORTA</div></div>`;
  if(MS.on){const sel=[...MS.s],ch=sel.filter(p=>at(p).length),q=ch.reduce((s,p)=>s+at(p).reduce((t,c)=>t+c.nn,0),0),vz=sel.length-ch.length;
   const op=S.sepMode==='bio'?S.bio.map((b,i)=>[b.id,'B'+(i+1)]):S.sepMode==='man'?gLista().map(n=>[n,n]):S.viv.map(v=>[v.viv,v.viv.trim()]);
