@@ -40,6 +40,16 @@ A.addEventListener('change',async e=>{const el=e.target;
   for(const id in fotos){try{if(fotoOk(fotos[id])&&!(await fotoGetRec(id)))await fotoPut({id,d:fotos[id],desp:'',t:iso(),up:0})}catch(e){}}
   arr.forEach(p=>{const i=lista.findIndex(x=>x.id===p.id);if(i<0){lista.unshift(p);SIG[p.id]=sig(p)}else if(sig(lista[i])!==sig(p)){const m=mescla(lista[i],p);m.alt=altN((lista[i].alt||'')>(p.alt||'')?lista[i].alt:p.alt);if(S&&S.id===m.id)S=m;lista[i]=m;SIG[m.id]=sig(m)}if(SY.cod&&!SY.pend.includes(p.id))SY.pend.push(p.id)});ls.set(KSY,SY);ls.set(KL,lista);carregar(arr[0].id);salvarJa();if(SY.cod)syAgenda(1500);el.value='';ir('resumo');toast('Importado: '+arr.length+' (nada do que já estava aqui foi apagado)',3500)};rd.readAsText(el.files[0])}});
 A.addEventListener('keydown',e=>{if(e.target.id==='gIn'&&e.key==='Enter'){e.preventDefault();lancar()}});
+/* ===== caixas lançadas na aba Carga (sem posição) → mapa =====
+   O lançamento original é aposentado (fica guardado em S.lixo, marcado "div") e vira pilhas com os mesmos dados: o total de caixas não muda
+   e a junção entre celulares nunca duplica. Devolve quantas caixas colocou e quantas posições usou */
+const semLugar=viv=>S.cx.filter(c=>!c.pos&&num(c.n)>0&&(viv==null||c.viv===viv)),nSemLugar=viv=>semLugar(viv).reduce((s,c)=>s+Math.round(num(c.n)),0);
+let seqC=0;function colocaNoMapa(viv,pos,alt,prefBio){const F=semLugar(viv).sort((a,b)=>(prefBio?(b.bio===prefBio)-(a.bio===prefBio):0)||String(a.t||'').localeCompare(String(b.t||'')));let pi=0,cab=alt,tot=0;
+ const novo=(c,k,p)=>({id:uid('c')+(seqC++).toString(36),viv:c.viv,bio:c.bio||'',sep:c.sep||'',n:String(k),pos:p,t:c.t||iso(),dev:c.dev||DEV.id,orig:c.orig||c.id});
+ for(const c of F){if(pi>=pos.length)break;let tem=Math.round(num(c.n)),usou=0;const L=[];
+  while(tem>0&&pi<pos.length){const k=Math.min(tem,cab);L.push(novo(c,k,pos[pi]));tem-=k;usou+=k;cab-=k;if(cab<=0){pi++;cab=alt}}
+  if(!usou)continue;S.cx.splice(S.cx.indexOf(c),1);S.lixo.push({tipo:'cx',item:c,quando:quandoU(),div:1});if(tem>0)L.push(novo(c,tem,''));S.cx.push(...L);tot+=usou}
+ return{tot,usadas:pi+(cab<alt?1:0)}}
 let lancOk='';function lancar(){if(travado())return toast('Despesca finalizada — reabra para editar');const gi=$('#gIn');const n=num(gi.value);if(!(n>0))return toast('Digite o número de caixas cheias');if(!S.ui.viv)return toast('Escolha o viveiro');
  {const r0=C(),lim=Math.max(150,ok(r0.faltam)&&r0.faltam>0?r0.faltam*1.5:0);if(n>lim&&lancOk!==String(n)){lancOk=String(n);return toast(`${f(n)} caixas de uma vez? Toque em Lançar de novo para confirmar`,4000)}lancOk=''}
  if(S.modoBio==='porbio'&&!S.ui.bio)toast('Lançado sem biometria — vincule depois em Todos os lançamentos',3500);
@@ -78,20 +88,27 @@ A.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)
  if(a==='selViv'){S.ui.viv=v;return re()}
  if(a==='iniV'||a==='fimV'){const x=S.viv[+b.dataset.i];if(!x)return;const k=a==='iniV'?'ini':'fim';if(x[k]){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque de novo para marcar agora';setTimeout(()=>{if(b.isConnected)upd()},3000);return}}x[k]=agoraDT();if(k==='fim'&&!x.ini)x.ini=x.fim;salvarJa();if(!S.local)marcaLocal(k==='ini'?'início':'fim',true);return render()}
  if(a==='lancar')return lancar();
- if(a==='cel'){const cs=S.cx.filter(c=>c.pos===v);if(cs.length)return dlgCel(v);if(travado())return;if(!S.ui.viv)return toast('Escolha o viveiro acima');const r=C();let n=r.alt||1;if(ok(r.faltam)&&r.faltam>0&&r.faltam<n)n=r.faltam;
+ if(a==='cel'){const cs=S.cx.filter(c=>c.pos===v);if(cs.length)return dlgCel(v);if(travado())return;if(!S.ui.viv)return toast('Escolha o viveiro acima');const r=C();let n=r.alt||1;
+  {const sl=nSemLugar(S.ui.viv);if(sl>0){const q=colocaNoMapa(S.ui.viv,[v],n,S.modoBio==='porbio'?S.ui.bio:'');salvarJa();upd();return toast(`${f(q.tot)} caixas do ${S.ui.viv.trim()} no lugar`+(sl-q.tot>0?` — ${f(sl-q.tot)} ainda sem lugar`:' — todas no mapa ✓'))}}
+  if(ok(r.faltam)&&r.faltam>0&&r.faltam<n)n=r.faltam;
   const vv=S.viv.find(x=>x.viv===S.ui.viv);if(vv&&!vv.ini)vv.ini=agoraDT();S.cx.push({id:uid('c'),viv:S.ui.viv,bio:S.modoBio==='porbio'?S.ui.bio:'',sep:S.sepMode==='man'?S.ui.sep||'':'',n:String(n),pos:v,t:iso(),dev:DEV.id});if(!S.local)marcaLocal('primeiro lançamento',true);salvarJa();const r2=upd();toast(`+${f(n)} caixas do ${S.ui.viv.trim()}`+(ok(r2.faltam)?(r2.faltam>0?` — faltam ${f(r2.faltam)}`:' — carga fechada ✓'):''));return}
+ if(a==='mDistribui'){const r=C();if(!r.cap)return toast('Informe as medidas do caminhão');const liv=[];for(let i=0;i<r.fil;i++)for(let j=0;j<r.col;j++){const p=i+','+j;if(!S.cx.some(c=>c.pos===p))liv.push(p)}
+  let k=0,tot=0;const ordem=[...S.viv.map(x=>x.viv),...semLugar().map(c=>c.viv)].filter((x,i,A)=>A.indexOf(x)===i);for(const viv of ordem){if(k>=liv.length)break;const q=colocaNoMapa(viv,liv.slice(k),r.alt||1,'');k+=q.usadas;tot+=q.tot}
+  const falta=nSemLugar();salvarJa();render();return toast(tot?`${f(tot)} caixas distribuídas no mapa`+(falta?` — faltou lugar para ${f(falta)}: aumente as medidas do caminhão`:' ✓'):'Não há caixa sem lugar',4500)}
  if(a==='mSel'){MS.on=!MS.on;MS.s.clear();MS.n='';return render()}
  if(a==='mCel'){MS.s.has(v)?MS.s.delete(v):MS.s.add(v);return upd()}
  if(a==='mLin'||a==='mCol'||a==='mTudo'){const r=C(),L=[];for(let i=0;i<r.fil;i++)for(let j=0;j<r.col;j++){const p=i+','+j;if(a==='mLin'?i===+v:a==='mCol'?j===+v:S.cx.some(c=>c.pos===p))L.push(p)}const t=L.length&&L.every(p=>MS.s.has(p));L.forEach(p=>t?MS.s.delete(p):MS.s.add(p));return upd()}
- if(a==='mPasso'||a==='mIgual'||a==='mCarga'||a==='mSepara'||a==='mVazia'){const ps=[...MS.s];if(!ps.length)return;const de=p=>S.cx.filter(c=>c.pos===p),nn=c=>num(c.n)>0?num(c.n):0,tira=c=>{S.cx.splice(S.cx.indexOf(c),1);S.lixo.push({tipo:'cx',item:c,quando:iso()})};
+ if(a==='mPasso'||a==='mIgual'||a==='mCarga'||a==='mSepara'||a==='mVazia'||a==='mTira'){const ps=[...MS.s];if(!ps.length)return;const de=p=>S.cx.filter(c=>c.pos===p),nn=c=>num(c.n)>0?num(c.n):0,tira=c=>{S.cx.splice(S.cx.indexOf(c),1);S.lixo.push({tipo:'cx',item:c,quando:quandoU()})};
+  if(a==='mTira'){let q=0;ps.forEach(p=>de(p).forEach(c=>{q+=nn(c);c.pos=''}));MS.s.clear();salvarJa();render();return toast(q?`${f(q)} caixas fora do mapa — continuam contando na carga`:'Marque pilhas cheias',3500)}
   /* acerta o total da posição mexendo primeiro no último lançamento dela */
   const alt=(p,n)=>{const L=de(p);let d=n-L.reduce((s,c)=>s+nn(c),0);for(let k=L.length-1;k>=0&&d;k--){const c=L[k],x=nn(c)+d;if(x>=1){c.n=String(x);d=0}else{d=x;tira(c)}}};
   if(a==='mVazia'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Esvaziar'}},3000);return}ps.forEach(p=>de(p).forEach(tira));MS.s.clear();salvarJa();render();return toast('Pilhas esvaziadas — dá para restaurar em Carga › Itens apagados',3500)}
   if(a==='mPasso'){const d=+b.dataset.d;let m=0;ps.forEach(p=>{const L=de(p);if(!L.length)return;const n=L.reduce((s,c)=>s+nn(c),0)+d;if(n>=1)alt(p,n);else m++});if(m)toast('Pilha com 1 caixa não diminui — use Esvaziar')}
   if(a==='mSepara'){const x=$('#mSep').value,k=S.sepMode==='bio'?'bio':S.sepMode==='man'?'sep':'viv';ps.forEach(p=>de(p).forEach(c=>{c[k]=x}));toast('Pilhas em '+gNome(x))}
   if(a==='mIgual'||a==='mCarga'){const n=Math.round(num($('#mAlt').value));if(!(n>0)||n>50)return toast('Digite a altura (1 a 50 caixas)');const vz=a==='mCarga'?ps.filter(p=>!de(p).length):[],ch=a==='mIgual'?ps.filter(p=>de(p).length):[];if(vz.length&&!S.ui.viv)return toast('Escolha o viveiro para carregar as posições vazias');
-   ch.forEach(p=>alt(p,n));if(vz.length){const vv=S.viv.find(x=>x.viv===S.ui.viv);if(vv&&!vv.ini)vv.ini=agoraDT();vz.forEach(p=>S.cx.push({id:uid('c'),viv:S.ui.viv,bio:S.modoBio==='porbio'?S.ui.bio:'',sep:S.sepMode==='man'?S.ui.sep||'':'',n:String(n),pos:p,t:iso(),dev:DEV.id}));if(!S.local)marcaLocal('primeiro lançamento',true)}
-   if(document.activeElement)document.activeElement.blur();toast(vz.length?`${vz.length} pilha(s) de ${n} do ${S.ui.viv.trim()} carregadas`:`${ch.length} pilha(s) com ${n} caixas`)}
+   ch.forEach(p=>alt(p,n));let jaLanc=0;if(vz.length&&nSemLugar(S.ui.viv)>0){const q=colocaNoMapa(S.ui.viv,vz,n,S.modoBio==='porbio'?S.ui.bio:'');jaLanc=q.tot;vz.splice(0,q.usadas)}
+   if(vz.length){const vv=S.viv.find(x=>x.viv===S.ui.viv);if(vv&&!vv.ini)vv.ini=agoraDT();vz.forEach(p=>S.cx.push({id:uid('c'),viv:S.ui.viv,bio:S.modoBio==='porbio'?S.ui.bio:'',sep:S.sepMode==='man'?S.ui.sep||'':'',n:String(n),pos:p,t:iso(),dev:DEV.id}));if(!S.local)marcaLocal('primeiro lançamento',true)}
+   if(document.activeElement)document.activeElement.blur();toast(jaLanc?`${f(jaLanc)} caixas já lançadas do ${S.ui.viv.trim()} no lugar`+(vz.length?` + ${vz.length} pilha(s) nova(s) de ${n}`:''):vz.length?`${vz.length} pilha(s) de ${n} do ${S.ui.viv.trim()} carregadas`:`${ch.length} pilha(s) com ${n} caixas`,3500)}
   salvarJa();return upd()}
  if(a==='mNova'){const n=($('#sepNova').value||'').trim();if(!n)return toast('Digite um nome para a separação');if(gLista().some(x=>x.toLowerCase()===n.toLowerCase()))return toast('Já existe uma separação com esse nome');S.seps.push(n);S.ui.sep=n;if(document.activeElement)document.activeElement.blur();return re()}
  if(a==='mRen'){$('#dlgB').innerHTML=`<h2 style="margin:0 0 8px">Renomear separação</h2><label>Nome<input id="rnN" maxlength="24" value="${esc(v)}"></label><div class="g2" style="margin-top:12px"><button class="btn rd" id="rnX">Remover</button><button class="btn" id="rnOk">Salvar</button></div><button class="btn lt w" style="margin-top:8px" id="rnF">Fechar</button>`;$('#dlg').showModal();$('#rnF').onclick=()=>$('#dlg').close();

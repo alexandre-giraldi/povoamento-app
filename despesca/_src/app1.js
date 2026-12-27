@@ -1,11 +1,13 @@
-const APP_VER='v15 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v16 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
 const iso=()=>new Date().toISOString();
+/* hora única para cada item que sai (a junção entre celulares distingue os itens apagados pela hora: duas no mesmo milissegundo se perderiam) */
+let ultQ=0;const quandoU=()=>{let t=Date.now();if(t<=ultQ)t=ultQ+1;ultQ=t;return new Date(t).toISOString()};
 async function marcaLocal(motivo,quieto){const loc=await pegaLocal();if(!loc){if(!quieto)toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);salvarJa();if(tab==='resumo')upd();if(!quieto)toast('Local registrado ('+loc.prec+' m)')}
 const travado=()=>S&&S.status!=='rascunho';
-const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','mSel','mCel','mLin','mCol','mTudo','mPasso','mIgual','mCarga','mSepara','mVazia','mNova','mRen','regLocal','togMeta','pModo','tbAdd','tbDel','tbRegra','tbCopia']);
+const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','mSel','mCel','mLin','mCol','mTudo','mPasso','mIgual','mCarga','mSepara','mVazia','mNova','mRen','regLocal','togMeta','pModo','tbAdd','tbDel','tbRegra','tbCopia','mDistribui','mTira']);
 const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* app público: sem dados de nenhuma fazenda. Se o app de Povoamento já foi usado neste navegador, aproveita os viveiros e o login de lá. */
