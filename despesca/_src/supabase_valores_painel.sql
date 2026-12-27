@@ -55,8 +55,8 @@ begin
   if jsonb_typeof(p_itens)<>'array' or jsonb_array_length(p_itens)>200 then raise exception 'lote invalido'; end if;
   for it in select * from jsonb_array_elements(p_itens) loop
     if coalesce(it->>'id','')='' then continue; end if;
-    insert into desp_valores_hist(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',20),it->>'alt',em);
-    insert into desp_valores as v(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',20),it->>'alt',em)
+    insert into desp_valores_hist(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',3000),it->>'alt',em);
+    insert into desp_valores as v(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',3000),it->>'alt',em)
     on conflict (id) do update set preco=excluded.preco,alt=excluded.alt,por_email=excluded.por_email,atualizado_em=now() where coalesce(v.alt,'')<=coalesce(excluded.alt,'');
   end loop;
   return jsonb_build_object('st','ok','adm',(select adm from desp_fin_users where email=em),
@@ -88,8 +88,8 @@ begin
   for it in select * from jsonb_array_elements(p_itens) loop
     if coalesce(it->>'id','')='' then continue; end if;
     if coalesce(it->>'preco','')<>'' then
-      insert into desp_valores_hist(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',20),it->>'alt',em);
-      insert into desp_valores(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',20),coalesce(it->>'alt',''),em) on conflict (id) do nothing;
+      insert into desp_valores_hist(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',3000),it->>'alt',em);
+      insert into desp_valores(id,preco,alt,por_email) values (it->>'id',left(it->>'preco',3000),coalesce(it->>'alt',''),em) on conflict (id) do nothing;
     end if;
     it:=it-'preco';
     insert into despescas_hist(id,dados,por_email,por_dev) values (it->>'id',it,em,p_dev);
