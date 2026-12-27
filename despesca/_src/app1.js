@@ -1,4 +1,4 @@
-const APP_VER='v18 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v19 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -7,7 +7,7 @@ const iso=()=>new Date().toISOString();
 let ultQ=0;const quandoU=()=>{let t=Date.now();if(t<=ultQ)t=ultQ+1;ultQ=t;return new Date(t).toISOString()};
 async function marcaLocal(motivo,quieto){const loc=await pegaLocal();if(!loc){if(!quieto)toast('Localização não disponível — permita o acesso à localização');return}S.local=Object.assign({motivo},loc);salvarJa();if(tab==='resumo')upd();if(!quieto)toast('Local registrado ('+loc.prec+' m)')}
 const travado=()=>S&&S.status!=='rascunho';
-const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','mSel','mCel','mLin','mCol','mTudo','mPasso','mIgual','mCarga','mSepara','mVazia','mNova','mRen','regLocal','togMeta','pModo','tbAdd','tbDel','tbRegra','tbCopia','mDistribui','mTira']);
+const MUT=new Set(['seg','fzDD','addViv','rmViv','mvViv','iniV','fimV','lancar','del','restItem','addBio','addEq','eqPad','mSel','mCel','mLin','mCol','mTudo','mPasso','mIgual','mCarga','mSepara','mVazia','mNova','mRen','regLocal','togMeta','pModo','tbAdd','tbDel','tbRegra','tbCopia','mDistribui','mTira','mBio']);
 const fmtLoc=l=>l?`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)} (±${l.prec} m)`:'—';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* app público: sem dados de nenhuma fazenda. Se o app de Povoamento já foi usado neste navegador, aproveita os viveiros e o login de lá. */
@@ -185,6 +185,12 @@ const corViv=n=>{const i=S.viv.findIndex(v=>v.viv===n);return CORES[(i<0?9:i)%CO
 /* biometria de um lançamento: a marcada nele; sem marca, se o viveiro só tem uma biometria registrada, é ela */
 const bioDe=c=>{if(c.bio&&S.bio.some(b=>b.id===c.bio))return c.bio;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
 const bioNome=id=>{const i=S.bio.findIndex(b=>b.id===id);return i<0?'':'B'+(i+1)};
+/* biometria anda dentro do viveiro: primeiro o viveiro, depois (só se ele tiver mais de uma) a biometria */
+const biosViv=v=>S.bio.filter(b=>b.viv===v);
+const vivDiv=v=>S.modoBio==='porbio'&&biosViv(v).length>1;
+const bioTx=b=>{const g=num(b.g),n=num(b.n);return bioNome(b.id)+(b.hora?' · '+b.hora:'')+(g>0&&n>0?' · '+f(g/n,2)+' g':'')};
+/* biometria que vale para o que está subindo agora no viveiro escolhido: a marcada, senão a mais recente dele */
+const bioSel=(v=S.ui.viv)=>{if(S.modoBio!=='porbio')return'';const L=biosViv(v);return!L.length?'':L.some(b=>b.id===S.ui.bio)?S.ui.bio:L[L.length-1].id};
 
 /* ============ maré: baixa a série do modelo (Open-Meteo), ajusta as componentes harmônicas no próprio aparelho e passa a prever offline ============ */
 const MK={M2:28.9841042,S2:30,N2:28.4397295,L2:29.5284789,K1:15.0410686,O1:13.9430356,Q1:13.3986609,M4:57.9682084,MS4:58.9841042,MN4:57.4238337};
