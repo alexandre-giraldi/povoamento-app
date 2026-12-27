@@ -1,4 +1,4 @@
-const APP_VER='v16 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v17 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -182,6 +182,8 @@ const vivNaFz=v=>{const s=fzSel();return !s.length||!v.fz||s.includes(v.fz)};fun
 function area(n){const v=cfg.viv.find(x=>x.n===n);if(v&&ok(num(v.a)))return num(v.a);const q=(S&&S.viv||[]).find(x=>x.viv===n);return q?num(q.area):NaN}
 const CORES=['#00759C','#FF6D00','#11845b','#7a4fd0','#c0322b','#b26f00','#0A2340','#d14a9a','#3f7d20','#5b6b7a'];
 const corViv=n=>{const i=S.viv.findIndex(v=>v.viv===n);return CORES[(i<0?9:i)%CORES.length]};
+/* biometria de um lançamento: a marcada nele; sem marca, se o viveiro só tem uma biometria registrada, é ela */
+const bioDe=c=>{if(c.bio&&S.bio.some(b=>b.id===c.bio))return c.bio;const L=S.bio.filter(b=>b.viv===c.viv);return L.length===1?L[0].id:''};
 const bioNome=id=>{const i=S.bio.findIndex(b=>b.id===id);return i<0?'':'B'+(i+1)};
 
 /* ============ maré: baixa a série do modelo (Open-Meteo), ajusta as componentes harmônicas no próprio aparelho e passa a prever offline ============ */
@@ -234,10 +236,10 @@ async function mareBaixar(manual){if(mareBusy)return;const M=cfg.mare;if(!ok(+M.
 /* ============ cálculos ============ */
 function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sobKg=ok(sob)&&sob>0&&ok(cxKg)?(S.sobreTipo==='g'?sob/1000:S.sobreTipo==='kg'?sob:cxKg*sob/100):0;r.bruCx=ok(cxKg)?cxKg+r.sobKg:NaN;
  r.modo=S.modoBio==='porbio'?'porbio':'media';
- r.cx=S.cx.map((c,i)=>({...c,i,nn:num(c.n)>0?num(c.n):0}));r.cheias=r.cx.reduce((s,c)=>s+c.nn,0);
+ r.cx=S.cx.map((c,i)=>({...c,i,nn:num(c.n)>0?num(c.n):0,be:bioDe(c)}));r.cheias=r.cx.reduce((s,c)=>s+c.nn,0);
  const vi=num(S.cxVieram),pr=num(S.cxPrev);r.alvo=vi>0?vi:pr>0?pr:NaN;r.alvoFonte=vi>0?'vieram':pr>0?'previstas':'';r.faltam=ok(r.alvo)?r.alvo-r.cheias:NaN;
  r.kgLiq=ok(cxKg)?r.cheias*cxKg:NaN;r.kgBru=ok(cxKg)?r.cheias*r.bruCx:NaN;
- r.bio=S.bio.map((b,i)=>{const g=num(b.g),n=num(b.n),gr=g>0&&n>0?g/n:NaN;const cxs=r.cx.filter(c=>c.bio===b.id).reduce((s,c)=>s+c.nn,0);return{...b,i,nome:'B'+(i+1),gr,pk:ok(gr)?1000/gr:NaN,cxs,kg:ok(cxKg)?cxs*cxKg:NaN}});
+ r.bio=S.bio.map((b,i)=>{const g=num(b.g),n=num(b.n),gr=g>0&&n>0?g/n:NaN;const cxs=r.cx.filter(c=>c.be===b.id).reduce((s,c)=>s+c.nn,0);return{...b,i,nome:'B'+(i+1),gr,pk:ok(gr)?1000/gr:NaN,cxs,kg:ok(cxKg)?cxs*cxKg:NaN}});
  const val=r.bio.filter(b=>ok(b.gr));
  const media=L=>{if(!L.length)return NaN;if(r.modo==='porbio'){const comKg=L.filter(b=>b.kg>0);if(comKg.length){const k=comKg.reduce((s,b)=>s+b.kg,0);return comKg.reduce((s,b)=>s+b.gr*b.kg,0)/k}}return L.reduce((s,b)=>s+b.gr,0)/L.length};
  r.gram=media(val);r.gramSimples=val.length?val.reduce((s,b)=>s+b.gr,0)/val.length:NaN;r.pk=ok(r.gram)?1000/r.gram:NaN;r.nBio=val.length;
@@ -249,7 +251,7 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
  /* valor: cada caixa vale kg × preço. Com tabela, o preço vem da gramatura do lote (carga separada por biometria) ou, sem lote, da gramatura do viveiro */
  {const pi=precoInfo(S),pq=g=>pi.tab?precoTab(pi,g):{p:pi.fixo},pDe=g=>pq(g).p;r.pTab=pi.tab;r.pRegra=pi.tab?pi.regra:'';r.pRows=pi.tab?tabOrd(pi.rows):[];
-  const gCx=c=>{if(r.modo==='porbio'&&c.bio){const b=r.bio.find(x=>x.id===c.bio);if(b&&ok(b.gr))return b.gr}const v=r.viv.find(x=>x.viv===c.viv);return v&&ok(v.gram)?v.gram:r.gram};
+  const gCx=c=>{if(r.modo==='porbio'&&c.be){const b=r.bio.find(x=>x.id===c.be);if(b&&ok(b.gr))return b.gr}const v=r.viv.find(x=>x.viv===c.viv);return v&&ok(v.gram)?v.gram:r.gram};
   const lotes=L=>{const m=new Map();L.forEach(c=>{if(!(c.nn>0))return;const g=gCx(c),k=ok(g)?g.toFixed(2):'x',o=m.get(k)||{g,cxs:0};o.cxs+=c.nn;m.set(k,o)});return[...m.values()].map(o=>{const kg=ok(cxKg)?o.cxs*cxKg:NaN,q=pq(o.g);return{...o,kg,preco:q.p,de:q.de||null,fora:!!q.fora,valor:ok(q.p)&&ok(kg)?kg*q.p:NaN}})};
   const soma=L=>{const pg=L.filter(o=>ok(o.valor)),kp=pg.reduce((s,o)=>s+o.kg,0);return{valor:pg.length?pg.reduce((s,o)=>s+o.valor,0):NaN,kp,sem:L.filter(o=>!ok(o.valor)).reduce((s,o)=>s+o.cxs,0)}};
   r.viv.forEach(v=>{v.lotes=lotes(r.cx.filter(c=>c.viv===v.viv));const t=soma(v.lotes);v.valor=t.valor;v.semPreco=t.sem;v.preco=t.kp>0?t.valor/t.kp:pDe(v.gram)});
@@ -263,7 +265,7 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  if(vi>0&&r.cheias>vi)A('b',`${f(r.cheias)} caixas cheias lançadas, mas só vieram ${f(vi)}`,'cg');
  if(r.cap>0&&ok(r.alvo)&&r.cap<r.alvo)A('w',`O mapa do caminhão comporta ${f(r.cap)} caixas e a carga é de ${f(r.alvo)}`,'mp');
  if(ok(r.difGram)&&r.difGram<-(num(cfg.tolGram)||0))A('b',`Gramatura ${f(r.gram,2)} g está ${f(-r.difGram,1)}% abaixo da negociada (${f(r.gramNeg,2)} g)`,'bio');
- if(r.modo==='porbio'){const sem=r.cx.filter(c=>!c.bio||!S.bio.some(b=>b.id===c.bio)).reduce((s,c)=>s+c.nn,0);if(sem>0)A('w',`${f(sem)} caixas lançadas sem biometria vinculada`,'bio');
+ if(r.modo==='porbio'){const sem=r.cx.filter(c=>!c.be).reduce((s,c)=>s+c.nn,0);if(sem>0)A('w',`${f(sem)} caixas lançadas sem biometria vinculada`,'bio');
   r.bio.forEach(b=>{if(b.kg>num(cfg.loteMax))A('w',`${b.nome}: ${f(b.kg)} kg num único lote — acima de ${f(num(cfg.loteMax))} kg, faça nova biometria`,'bio');if(b.cxs>0&&!ok(b.gr))A('w',`${b.nome} tem caixas vinculadas, mas falta peso ou contagem`,'bio')})}
  if(!r.nBio&&ok(r.gramPn)&&r.gramNeg>0&&r.gramPn<r.gramNeg*(1-(num(cfg.tolGram)||0)/100))A('w',`Pelo painel, a carga daria ${f(r.gramPn,2)} g — abaixo da negociada (${f(r.gramNeg,2)} g)`,'pl');
  if(r.cheias>0&&!r.nBio)A('w','Já há caixas cheias e nenhuma biometria registrada','bio');
