@@ -1,4 +1,4 @@
-const APP_VER='v13 · 26/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v14 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
@@ -110,6 +110,12 @@ const KF='mp_desp_val_v1';let FIN=Object.assign({ok:false,adm:false,chave:'',v:{
 const finZera=()=>{FIN={ok:false,adm:false,chave:'',v:{},pend:[]};ls.set(KF,FIN)};
 const precoDe=p=>!FIN.ok?'':FIN.v[p.id]?FIN.v[p.id].preco||'':p.preco||'';
 function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:String(x).trim(),alt:altN(a&&a.alt)};if(!FIN.pend.includes(S.id))FIN.pend.push(S.id);ls.set(KF,FIN);syAgenda(3000)}
+/* o preço pode ser fixo por kg ou "gramatura + adicional" (cada viveiro sai com o preço da própria biometria). Fica tudo no mesmo texto, guardado à parte:
+   "22,53" = fixo · "g+11" = gramatura + R$ 11. Depois de ";" fica o valor do outro modo, para não se perder ao trocar */
+const precoInfo=p=>{const[a,b='']=String(precoDe(p)||'').split(';').map(x=>x.trim()),G=x=>/^g\+/i.test(x),n=x=>x.replace(/^g\+/i,'');
+ return G(a)?{gram:true,txt:n(a),ad:num(n(a)),outro:G(b)?'':b}:{gram:false,txt:a,fixo:num(a),outro:G(b)?n(b):''}};
+function setPrecoNum(x){const i=precoInfo(S),v=String(x).trim().replace(/;/g,'');setPreco(i.gram?'g+'+v+(i.outro?';'+i.outro:''):v+(i.outro?';g+'+i.outro:''))}
+function setPrecoModo(gram){const i=precoInfo(S);if(i.gram===!!gram)return;setPreco(gram?'g+'+i.outro+(i.txt?';'+i.txt:''):i.outro+(i.txt?';g+'+i.txt:''))}
 const finMsg=s=>({sem_acesso:'Este e-mail não está liberado para ver valores',errada:'Senha de valores incorreta',bloqueado:'Muitas tentativas — aguarde 15 minutos',curta:'Crie uma senha com pelo menos 6 caracteres',sem_senha:'Entre de novo e crie sua senha de valores'}[s]||'Não liberado');
 /* para o administrador os valores abrem sozinhos no aparelho dele (sem senha), a não ser que ele tenha mandado esconder neste aparelho */
 let finAutoBusy=false;async function finAuto(forca){if(finAutoBusy||!AC||!AC.adm||FIN.ok||(FIN.oculto&&!forca)||!SY.cod||!navigator.onLine)return false;finAutoBusy=true;
@@ -225,7 +231,14 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  const sp=r.viv.reduce((s,v)=>s+(v.prev>0?v.prev:0),0);r.prevTot=num(S.prevKg)>0?num(S.prevKg):sp>0?sp:NaN;r.prevFonte=num(S.prevKg)>0?'informada':r.viv.some(v=>v.prev>0&&!v.man)?(r.viv.some(v=>v.man)?'painel + digitada':'painel Meu Pescado'):'soma dos viveiros';
  {const L=r.viv.filter(v=>v.mp&&v.mp.g>0&&v.prev>0),k=L.reduce((s,v)=>s+v.prev,0);r.gramPn=k>0?L.reduce((s,v)=>s+v.prev,0)/L.reduce((s,v)=>s+v.prev/v.mp.g,0):NaN}
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
- r.preco=num(precoDe(S));r.valor=ok(r.preco)&&ok(r.kgLiq)?r.kgLiq*r.preco:NaN;r.valPrev=ok(r.preco)&&ok(r.prevTot)?r.prevTot*r.preco:NaN;r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
+ /* valor: cada caixa vale kg × preço. No modo "gramatura + adicional" o preço vem da biometria do lote (carga separada por biometria) ou, sem lote, da gramatura do viveiro */
+ {const pi=precoInfo(S),pDe=g=>pi.gram?(ok(pi.ad)&&ok(g)?g+pi.ad:NaN):pi.fixo;r.pGram=pi.gram;r.pAd=pi.gram?pi.ad:NaN;
+  const gCx=c=>{if(r.modo==='porbio'&&c.bio){const b=r.bio.find(x=>x.id===c.bio);if(b&&ok(b.gr))return b.gr}const v=r.viv.find(x=>x.viv===c.viv);return v&&ok(v.gram)?v.gram:r.gram};
+  const lotes=L=>{const m=new Map();L.forEach(c=>{if(!(c.nn>0))return;const g=gCx(c),k=ok(g)?g.toFixed(4):'x',o=m.get(k)||{g,cxs:0};o.cxs+=c.nn;m.set(k,o)});return[...m.values()].map(o=>{const kg=ok(cxKg)?o.cxs*cxKg:NaN,p=pDe(o.g);return{...o,kg,preco:p,valor:ok(p)&&ok(kg)?kg*p:NaN}})};
+  const soma=L=>{const pg=L.filter(o=>ok(o.valor)),kp=pg.reduce((s,o)=>s+o.kg,0);return{valor:pg.length?pg.reduce((s,o)=>s+o.valor,0):NaN,kp,sem:L.filter(o=>!ok(o.valor)).reduce((s,o)=>s+o.cxs,0)}};
+  r.viv.forEach(v=>{v.lotes=lotes(r.cx.filter(c=>c.viv===v.viv));const t=soma(v.lotes);v.valor=t.valor;v.semPreco=t.sem;v.preco=t.kp>0?t.valor/t.kp:pDe(v.gram)});
+  const t=soma(lotes(r.cx)),g0=r.gramNeg>0?r.gramNeg:ok(r.gram)?r.gram:r.gramPn;r.valor=t.valor;r.semPreco=t.sem;r.preco=t.kp>0?t.valor/t.kp:pDe(g0);r.valPrev=ok(pDe(g0))&&ok(r.prevTot)?r.prevTot*pDe(g0):NaN}
+ r.pecas=ok(r.gram)&&ok(r.kgLiq)?r.kgLiq*1000/r.gram:NaN;
  r.eq=S.eq.map((e,i)=>{const q=num(e.qtd),v=num(e.valor);return{...e,i,tot:(ok(q)?q:1)*(ok(v)?v:0)}}).filter(e=>e.nome||e.tot>0||e.func);r.eqTot=r.eq.reduce((s,e)=>s+e.tot,0);r.eqN=r.eq.reduce((s,e)=>s+(ok(num(e.qtd))?num(e.qtd):1),0);r.eqKg=r.kgLiq>0&&r.eqTot>0?r.eqTot/r.kgLiq:NaN;
  const ini=r.viv.map(v=>v.ini?new Date(v.ini).getTime():NaN).filter(ok),fim=r.viv.map(v=>v.fim?new Date(v.fim).getTime():NaN).filter(ok);r.ini=ini.length?Math.min(...ini):NaN;r.fim=fim.length&&fim.length===r.viv.length?Math.max(...fim):NaN;r.durTot=ok(r.ini)&&ok(r.fim)?(r.fim-r.ini)/36e5:NaN;
  const fil=num(S.cam.fil),col=num(S.cam.col),alt=num(S.cam.alt);r.fil=fil>0?Math.min(Math.round(fil),40):0;r.col=col>0?Math.min(Math.round(col),8):0;r.alt=alt>0?Math.round(alt):0;r.cap=r.fil*r.col*r.alt;r.noMapa=r.cx.filter(c=>c.pos).reduce((s,c)=>s+c.nn,0);
