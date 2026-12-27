@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UVrfIW+1sSDEMcOxeITFuokvvEHzIhDoa9vXGjSMZvs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MApn6IEe74CSuHBHUils0V+ajU2L1Geg5dTc59MEGrU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qdyapwteqgbpvmawmxry.supabase.co https://app.meupescado.com.br https://marine-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A2340">
 <meta name="color-scheme" content="light">
@@ -225,7 +225,7 @@ function instalarH(){if(STANDALONE||ls.get('mp_inst_ok',0))return'';let b='';
  else b=instEvt?'Dá para instalar no computador também.<br><button class="btn nv w" style="margin-top:8px" data-a="instalar">Instalar app</button>':'No computador funciona no navegador. No campo, use pelo celular instalado na tela inicial.';
  return`<div class="card" id="instCard" style="border:2px solid var(--or)"><h2>Instalar o app</h2><p class="mut" style="margin:4px 0 10px">${b}</p><button class="btn lt w" data-a="instOk">Entendi</button></div>`}
 const PLAT_NOME={ios:'iPhone/iPad',android:'Android',desktop:'Computador'}[PLAT];
-const APP_VER='v22 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v23 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 let PDFF=false; /* fotos da biometria no PDF: só entram se a pessoa pedir (volta a 'Não' ao reabrir o app) */
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== aparelho, acessos e localização ===== */
@@ -764,7 +764,7 @@ const pnStat=()=>{const con=cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now(),t=cfg.pa
 /* Plano › Negociação: preço fixo ou tabela por gramatura (só para quem tem os valores liberados) */
 const gF=g=>f(g,g%1?2:0);
 /* como a tabela aparece escrita (resumo, PDF, texto para o comprador) */
-const tabDesc=r=>{const R=r.pRows;if(!R.length)return'';const ps=brl(r.pPasso)+' por grama acima ou abaixo de 10 g';return(R.length===1?'tabela '+brl(R[0].p)+' no camarão de 10 g':'tabela no camarão de 10 g: '+R.map((x,i)=>brl(x.p)+(i?' de '+gF(x.g)+' g em diante':' até '+f(R[1].g-.01,2)+' g')).join(' · '))+' · '+ps};
+const tabDesc=r=>{const R=r.pRows;if(!R.length)return'';const ps=brl(r.pPasso)+' por grama acima ou abaixo de 10 g';return(R.length===1?'tabela '+brl(R[0].p)+' no camarão de 10 g':'tabela no camarão de 10 g: '+R.map((x,i)=>brl(x.p)+(!i?' até '+f(R[1].g-.01,2)+' g':i<R.length-1?' de '+gF(x.g)+' a '+f(R[i+1].g-.01,2)+' g':' de '+gF(x.g)+' g em diante')).join(' · '))+' · '+ps};
 /* a conta de um lote, por extenso: 11,53 g · tabela R$ 21,00 + 1,53 g × R$ 1,00 = R$ 22,53 */
 const tabConta=o=>`${f(o.g,2)} g · tabela ${brl(o.base)} ${o.dg<0?'−':'+'} ${f(Math.abs(o.dg),2)} g × ${brl(o.passo)} = <b>${brl(o.preco)}</b> por kg`;
 function precoH(){if(!FIN.ok)return'';const pi=precoInfo(S),on=c=>c?'on':'',um=pi.tab&&pi.rows.length<2;

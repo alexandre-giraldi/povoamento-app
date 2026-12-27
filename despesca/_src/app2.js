@@ -130,7 +130,7 @@ const pnStat=()=>{const con=cfg.mp&&cfg.mp.token&&cfg.mp.exp>Date.now(),t=cfg.pa
 /* Plano › Negociação: preço fixo ou tabela por gramatura (só para quem tem os valores liberados) */
 const gF=g=>f(g,g%1?2:0);
 /* como a tabela aparece escrita (resumo, PDF, texto para o comprador) */
-const tabDesc=r=>{const R=r.pRows;if(!R.length)return'';const ps=brl(r.pPasso)+' por grama acima ou abaixo de 10 g';return(R.length===1?'tabela '+brl(R[0].p)+' no camarão de 10 g':'tabela no camarão de 10 g: '+R.map((x,i)=>brl(x.p)+(i?' de '+gF(x.g)+' g em diante':' até '+f(R[1].g-.01,2)+' g')).join(' · '))+' · '+ps};
+const tabDesc=r=>{const R=r.pRows;if(!R.length)return'';const ps=brl(r.pPasso)+' por grama acima ou abaixo de 10 g';return(R.length===1?'tabela '+brl(R[0].p)+' no camarão de 10 g':'tabela no camarão de 10 g: '+R.map((x,i)=>brl(x.p)+(!i?' até '+f(R[1].g-.01,2)+' g':i<R.length-1?' de '+gF(x.g)+' a '+f(R[i+1].g-.01,2)+' g':' de '+gF(x.g)+' g em diante')).join(' · '))+' · '+ps};
 /* a conta de um lote, por extenso: 11,53 g · tabela R$ 21,00 + 1,53 g × R$ 1,00 = R$ 22,53 */
 const tabConta=o=>`${f(o.g,2)} g · tabela ${brl(o.base)} ${o.dg<0?'−':'+'} ${f(Math.abs(o.dg),2)} g × ${brl(o.passo)} = <b>${brl(o.preco)}</b> por kg`;
 function precoH(){if(!FIN.ok)return'';const pi=precoInfo(S),on=c=>c?'on':'',um=pi.tab&&pi.rows.length<2;
