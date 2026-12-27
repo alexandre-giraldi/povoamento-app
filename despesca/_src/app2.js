@@ -90,7 +90,8 @@ resumo:()=>`<div class="hero"><div class="mut">Despesca ${esc(dBR(S.data))}${S.c
  <div class="card"><h2>Finalizar</h2><p class="mut" data-o="stTxt"></p><div class="st">
  <button class="btn or w" data-a="finalizar">${travado()?'Reabrir para edição':'Finalizar despesca'}</button>
  </div></div>
- <div class="card"><h2>Exportar para o comprador</h2><p class="mut">Só o que interessa a quem compra: carga, peso, gramatura, biometrias com fotos e viveiros. Não saem equipe, previsão, alertas nem observações internas.</p>
+ <div class="card"><h2>Exportar para o comprador</h2><p class="mut">Só o que interessa a quem compra: carga, peso, gramatura, biometrias, viveiros e mapa, tudo em uma página. Não saem equipe, previsão, alertas nem observações internas.</p>
+ ${(n=>n?`<div class="row" style="align-items:center;gap:10px;margin:4px 0 10px"><span style="flex:1;min-width:0">Fotos da biometria no PDF <span class="mut">(${n})</span></span><div class="seg" style="flex:none;width:150px"><button data-a="pdfFt" data-v="0" class="${PDFF?'':'on'}" aria-pressed="${!PDFF}">Não</button><button data-a="pdfFt" data-v="1" class="${PDFF?'on':''}" aria-pressed="${PDFF}">Sim</button></div></div>`:'')(S.bio.reduce((t,b)=>t+(b.fotos||[]).length,0))}
  ${expH(0)}${FIN.ok?expH(1):''}</div>
  <details class="card"><summary class="sum">Backup e importação <span class="mut" style="margin-left:auto;margin-right:8px">uso interno</span></summary><div class="st" style="margin-top:10px">
  <div class="g2"><button class="btn lt" data-a="json">Pacote .json</button><button class="btn lt" data-a="csv">Planilha .csv</button></div>
@@ -185,7 +186,9 @@ const gKey=c=>sepM()==='man'?c.sep||'':vivDiv(c.viv)?c.viv+GS+bioDe(c):c.viv;
 const gPar=k=>{k=String(k);const i=k.indexOf(GS);return i<0?[k,null]:[k.slice(0,i),k.slice(i+1)]};
 const gNome=k=>{if(sepM()==='man')return k||'sem separação';const[v,b]=gPar(k);return v.trim()+(b===null?'':' · '+(b?bioNome(b):'sem biometria'))};
 const gCor=k=>sepM()==='man'?(k?CORES[Math.max(gLista().indexOf(k),0)%CORES.length]:'#7A8798'):corViv(gPar(k)[0]);
-const DES=['','repeating-linear-gradient(45deg,rgba(255,255,255,.34) 0 5px,transparent 5px 12px)','repeating-linear-gradient(-45deg,rgba(10,35,64,.36) 0 5px,transparent 5px 12px)','radial-gradient(rgba(255,255,255,.45) 2px,transparent 2.6px) 0 0/9px 9px','repeating-linear-gradient(90deg,rgba(10,35,64,.32) 0 4px,transparent 4px 11px)','repeating-linear-gradient(0deg,rgba(255,255,255,.34) 0 4px,transparent 4px 11px)'];
+/* desenho do lote por faixas (gradiente simples, que o gerador de PDF também desenha) */
+const fx=(ang,cor)=>'linear-gradient('+ang+'deg,'+Array.from({length:8},(_,i)=>{const c=i%2?cor:'rgba(255,255,255,0)';return c+' '+i*12.5+'%,'+c+' '+(i+1)*12.5+'%'}).join(',')+')';
+const DES=['',fx(45,'rgba(255,255,255,.36)'),fx(135,'rgba(10,35,64,.40)'),fx(90,'rgba(255,255,255,.36)'),fx(0,'rgba(10,35,64,.40)'),fx(90,'rgba(10,35,64,.40)')];
 /* fundo da pilha: cor do viveiro + desenho do lote (1ª biometria lisa, 2ª listrada…). Lote sem biometria definida fica liso com borda tracejada */
 const gFundo=k=>{const c=gCor(k);if(sepM()==='man')return'background:'+c;const[v,b]=gPar(k);if(b===null)return'background:'+c;if(!b)return'background:'+c+';border-style:dashed;border-color:rgba(255,255,255,.95)';const L=biosViv(v).map(x=>x.id),i=L.indexOf(b),d=DES[(i<0?L.length:i)%DES.length];return'background:'+(d?d+',':'')+c};
 const gEtq=c=>{const k=gKey(c),[v,b]=sepM()==='man'?[c.viv,null]:gPar(k);return c.viv.trim().replace(/\s*-\s*/g,'-')+(b===null?'':'·'+(b?bioNome(b):'?'))};

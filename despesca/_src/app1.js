@@ -1,4 +1,5 @@
-const APP_VER='v19 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v20 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+let PDFF=false; /* fotos da biometria no PDF: só entram se a pessoa pedir (volta a 'Não' ao reabrir o app) */
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
 //@@DEV@@
