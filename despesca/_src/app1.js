@@ -1,4 +1,4 @@
-const APP_VER='v21 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
+const APP_VER='v22 · 27/12/2026';const KL='mp_desp_lista_v1',KC='mp_desp_cfg_v1',KA='mp_desp_atual_v1';
 let PDFF=false; /* fotos da biometria no PDF: só entram se a pessoa pedir (volta a 'Não' ao reabrir o app) */
 //@@LS@@
 /* ===== aparelho, acessos e localização ===== */
@@ -116,17 +116,24 @@ function setPreco(x){if(!FIN.ok)return;const a=FIN.v[S.id];FIN.v[S.id]={preco:St
 /* o preço pode ser fixo por kg ou seguir uma TABELA por gramatura (cada viveiro sai com o preço da faixa da própria biometria). Fica tudo no mesmo texto, guardado à parte:
    "22,53" = fixo · "T|i|10:21,00|11:22,00" = tabela (gramatura quebrada: i = proporcional entre as faixas, b = faixa de baixo, a = arredonda para a mais próxima).
    Depois de ";" fica guardado o outro modo, para não se perder ao trocar. ("g+11", de uma versão anterior, é lido como tabela equivalente.) */
-const TAB0='T|i|'+[8,9,10,11,12,13,14,15,16].map(g=>g+':').join('|'),r2=x=>Math.round(x*100)/100;
-const tabLe=x=>{if(/^g\+/i.test(x)){const ad=num(x.slice(2));return{regra:'i',rows:ok(ad)?[6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(g=>({g:String(g),p:f(g+ad,2)})):[]}}const q=x.split('|');return{regra:q[1]==='b'||q[1]==='a'?q[1]:'i',rows:q.slice(2).map(r=>{const k=r.indexOf(':');return{g:k<0?r:r.slice(0,k),p:k<0?'':r.slice(k+1)}})}};
-const tabTx=t=>'T|'+t.regra+'|'+t.rows.map(r=>String(r.g).replace(/[|:;]/g,'').trim()+':'+String(r.p).replace(/[|:;]/g,'').trim()).join('|');
-const precoInfo=p=>{const[a,b='']=String(precoDe(p)||'').split(';').map(x=>x.trim()),eT=x=>/^T\|/.test(x)||/^g\+/i.test(x);
+const TAB0='B|1,00|:',r2=x=>Math.round(x*100)/100;
+/* TABELA DO 10 g — do jeito que se fala na venda: o preço combinado é o do camarão de 10 g ("tabela 21"); cada grama a mais ou a menos soma ou desconta o passo
+   (R$ 1,00 por grama, se não disser outro), e a fração da gramatura entra na conta: 11,53 g na tabela 21 = 21 + 1,53 = R$ 22,53.
+   Pode haver mais de uma tabela, cada uma valendo a partir de certa gramatura. Guardado como  B|passo|de:tabela|de:tabela…
+   Formatos antigos (lista de preço por gramatura "T|…" e "g+11") são lidos como a tabela equivalente: tabela = preço − (gramatura − 10). */
+const tabLe=x=>{const lin=r=>{const k=r.indexOf(':');return{g:k<0?r:r.slice(0,k),p:k<0?'':r.slice(k+1)}};
+ if(/^B\|/.test(x)){const q=x.split('|'),R=q.slice(2).map(lin);return{passo:q[1]||'1,00',rows:R.length?R:[{g:'',p:''}]}}
+ let R=[];if(/^g\+/i.test(x)){const ad=num(x.slice(2));if(ok(ad))R=[{g:0,t:10+ad}]}
+ else{x.split('|').slice(2).map(lin).forEach(o=>{const g=num(o.g),p=num(o.p);if(ok(g)&&p>0)R.push({g,t:r2(p-(g-10))})});R.sort((a,b)=>a.g-b.g);R=R.filter((o,i)=>!i||Math.abs(o.t-R[i-1].t)>.004)}
+ return{passo:'1,00',rows:R.length?R.map((o,i)=>({g:i?f(o.g,o.g%1?2:0):'',p:f(o.t,2)})):[{g:'',p:''}]}};
+const tabTx=t=>{const lp=v=>String(v??'').replace(/[|:;]/g,'').trim();return'B|'+(lp(t.passo)||'1,00')+'|'+t.rows.map(r=>lp(r.g)+':'+lp(r.p)).join('|')};
+const precoInfo=p=>{const[a,b='']=String(precoDe(p)||'').split(';').map(x=>x.trim()),eT=x=>/^[TB]\|/.test(x)||/^g\+/i.test(x);
  return eT(a)?{tab:true,...tabLe(a),outro:eT(b)?'':b}:{tab:false,txt:a,fixo:num(a),outro:eT(b)?b:''}};
-const tabOrd=R=>R.map(x=>({g:num(x.g),p:num(x.p)})).filter(x=>ok(x.g)&&x.p>0).sort((x,y)=>x.g-y.g);
-/* preço da tabela para uma gramatura (arredondada a 2 casas, como aparece na tela): devolve o preço e de quais faixas ele saiu */
-function precoTab(t,g){const R=tabOrd(t.rows);if(!R.length||!ok(g))return{p:NaN};g=r2(g);const U=R[R.length-1];
- if(g<=R[0].g)return{p:R[0].p,de:[R[0]],fora:g<R[0].g&&t.regra!=='a'};if(g>=U.g)return{p:U.p,de:[U],fora:g>U.g&&t.regra==='i'};
- let k=0;while(R[k+1].g<=g)k++;const a=R[k],b=R[k+1];if(a.g===g||t.regra==='b')return{p:a.p,de:[a]};if(t.regra==='a')return{p:(g-a.g<b.g-g?a:b).p,de:[g-a.g<b.g-g?a:b]};
- return{p:r2(a.p+(b.p-a.p)*(g-a.g)/(b.g-a.g)),de:[a,b]}}
+/* tabelas válidas, da menor gramatura de início para a maior (início em branco = vale para qualquer gramatura) */
+const tabOrd=R=>R.map(x=>({g:ok(num(x.g))?num(x.g):0,p:num(x.p)})).filter(x=>x.p>0).sort((x,y)=>x.g-y.g);
+const tabPasso=t=>{const k=num(t.passo);return ok(k)&&k>=0?k:1};
+/* preço por kg para uma gramatura (arredondada a 2 casas, como aparece na tela): tabela que vale para ela + (gramatura − 10) × passo */
+function precoTab(t,g){const R=tabOrd(t.rows);if(!R.length||!ok(g))return{p:NaN};g=r2(g);let a=R[0];for(const x of R)if(x.g<=g)a=x;const k=tabPasso(t),p=r2(a.p+(g-10)*k);return{p:p>0?p:NaN,de:[a],base:a.p,passo:k,dg:r2(g-10)}}
 const pTabDe=g=>{const i=precoInfo(S);return i.tab?precoTab(i,g).p:i.fixo};
 function setPrecoNum(x){const i=precoInfo(S);if(i.tab)return;setPreco(String(x).trim().replace(/;/g,'')+(i.outro?';'+i.outro:''))}
 function setTab(t){const i=precoInfo(S);setPreco(tabTx(t)+(i.tab?(i.outro?';'+i.outro:''):(i.txt?';'+i.txt:'')))}
@@ -257,9 +264,9 @@ function C(){const r={al:[]},cxKg=num(S.cxKg),sob=num(S.sobre);r.cxKg=cxKg;r.sob
  {const L=r.viv.filter(v=>v.mp&&v.mp.g>0&&v.prev>0),k=L.reduce((s,v)=>s+v.prev,0);r.gramPn=k>0?L.reduce((s,v)=>s+v.prev,0)/L.reduce((s,v)=>s+v.prev/v.mp.g,0):NaN}
  r.cxNec=ok(r.prevTot)&&r.bruCx>0?Math.ceil(r.prevTot/r.bruCx-1e-9):NaN;r.pctPrev=ok(r.prevTot)&&r.prevTot>0&&ok(r.kgBru)?r.kgBru/r.prevTot*100:NaN;
  /* valor: cada caixa vale kg × preço. Com tabela, o preço vem da gramatura do lote (carga separada por biometria) ou, sem lote, da gramatura do viveiro */
- {const pi=precoInfo(S),pq=g=>pi.tab?precoTab(pi,g):{p:pi.fixo},pDe=g=>pq(g).p;r.pTab=pi.tab;r.pRegra=pi.tab?pi.regra:'';r.pRows=pi.tab?tabOrd(pi.rows):[];
+ {const pi=precoInfo(S),pq=g=>pi.tab?precoTab(pi,g):{p:pi.fixo},pDe=g=>pq(g).p;r.pTab=pi.tab;r.pPasso=pi.tab?tabPasso(pi):NaN;r.pRows=pi.tab?tabOrd(pi.rows):[];
   const gCx=c=>{if(r.modo==='porbio'&&c.be){const b=r.bio.find(x=>x.id===c.be);if(b&&ok(b.gr))return b.gr}const v=r.viv.find(x=>x.viv===c.viv);return v&&ok(v.gram)?v.gram:r.gram};
-  const lotes=L=>{const m=new Map();L.forEach(c=>{if(!(c.nn>0))return;const g=gCx(c),k=ok(g)?g.toFixed(2):'x',o=m.get(k)||{g,cxs:0};o.cxs+=c.nn;m.set(k,o)});return[...m.values()].map(o=>{const kg=ok(cxKg)?o.cxs*cxKg:NaN,q=pq(o.g);return{...o,kg,preco:q.p,de:q.de||null,fora:!!q.fora,valor:ok(q.p)&&ok(kg)?kg*q.p:NaN}})};
+  const lotes=L=>{const m=new Map();L.forEach(c=>{if(!(c.nn>0))return;const g=gCx(c),k=ok(g)?g.toFixed(2):'x',o=m.get(k)||{g,cxs:0};o.cxs+=c.nn;m.set(k,o)});return[...m.values()].map(o=>{const kg=ok(cxKg)?o.cxs*cxKg:NaN,q=pq(o.g);return{...o,kg,preco:q.p,de:q.de||null,base:q.base,passo:q.passo,dg:q.dg,valor:ok(q.p)&&ok(kg)?kg*q.p:NaN}})};
   const soma=L=>{const pg=L.filter(o=>ok(o.valor)),kp=pg.reduce((s,o)=>s+o.kg,0);return{valor:pg.length?pg.reduce((s,o)=>s+o.valor,0):NaN,kp,sem:L.filter(o=>!ok(o.valor)).reduce((s,o)=>s+o.cxs,0)}};
   r.viv.forEach(v=>{v.lotes=lotes(r.cx.filter(c=>c.viv===v.viv));const t=soma(v.lotes);v.valor=t.valor;v.semPreco=t.sem;v.preco=t.kp>0?t.valor/t.kp:pDe(v.gram)});
   const t=soma(lotes(r.cx)),g0=r.gramNeg>0?r.gramNeg:ok(r.gram)?r.gram:r.gramPn;r.valor=t.valor;r.semPreco=t.sem;r.preco=t.kp>0?t.valor/t.kp:pDe(g0);r.pNeg=r.gramNeg>0?pDe(r.gramNeg):NaN;r.valPrev=ok(pDe(g0))&&ok(r.prevTot)?r.prevTot*pDe(g0):NaN}
